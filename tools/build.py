@@ -293,7 +293,7 @@ JOURNEY = [
      "Research first, safety rules enforced in code and tests rather than copy, and one tested Python engine that runs on a server and in the browser.",
      "Built for a new investor learning options by paper trading companies inside their own circle of competence", "Try the demo", ""),
     ("family-photos.html", HEARTH,
-     "A distributed family, five group texts and grandparents on Android. I'm building one private place for our photos, where every post reaches exactly the people it's meant for.",
+     "A distributed family, at least five group texts and grandparents on Android. I'm building one private place for our photos, where every post reaches exactly the people it's meant for.",
      "I ran AI agents as a product team: a spec, tests first, a privacy review and a usability pass for grandparents.",
      "Family beta with about a dozen relatives, mostly grandparents", "Try the demo",
      "a private photo app for a distributed family, built as a proof of concept"),
@@ -403,7 +403,7 @@ home = f"""<section class="band hero-band"><div class="wrap hero-grid">
 <div class="feature-copy reveal">
 <p class="eyebrow">Featured · {HEARTH_TAG}</p>
 <h2 id="hearth-h">{HEARTH}: one private place for a distributed family's photos</h2>
-<p class="lede">A distributed family, five group texts and grandparents on Android. {HEARTH} lets a parent choose exactly who sees each post, and keeps it simple enough for a grandparent who stays off social media.</p>
+<p class="lede">A distributed family, at least five group texts and grandparents on Android. {HEARTH} lets a parent choose exactly who sees each post, and keeps it simple enough for a grandparent who stays off social media.</p>
 <ul class="ticks">
 <li><b>Audience on every post.</b> Share with everyone, one side of the family, or a group you name.</li>
 <li><b>Built for grandparents.</b> Large text, words under every icon, no passwords.</li>
