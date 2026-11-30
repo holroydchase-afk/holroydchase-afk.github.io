@@ -63,8 +63,8 @@ jobs:
       - name: Deploy once, fresh, and verify
         if: env.MERGED_COUNT != '0' && inputs.dry_run != true
         env:
-          VERIFY_URL: ${{ vars.VERIFY_URL }}
-          VERIFY_MARKER: ${{ vars.VERIFY_MARKER }}
+          VERIFY_URL: ${{ vars.VERIFY_URL || 'https://chaseholroyd.com/' }}
+          VERIFY_MARKER: ${{ vars.VERIFY_MARKER || 'Hey there, I&rsquo;m Chase.' }}
         run: |
           set -uo pipefail
           if gh workflow list --json path --jq '.[].path' | grep -q 'pages\.yml$'; then
