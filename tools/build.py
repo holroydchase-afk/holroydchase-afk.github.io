@@ -316,7 +316,7 @@ PROOF = [
     ("8+ years", "in pricing, payments and point-of-sale lending"),
     ("14+", "lender integrations shipped"),
     ("2 wks → 48 hrs", "to onboard a new client at Patter"),
-    ("60%", "faster contract review at ADT"),
+    ("60%", "faster project-intake review at ADT"),
 ]
 
 # Home (WEB-M8, Chase, Oct 30: "Hearth front and center", quality screenshots, immersive). Full-bleed bands, each
@@ -810,15 +810,15 @@ JOBS = [
     ("Patter AI", [("Staff Product Manager", "Jan 2023 – Jan 2026 · Remote")], [
         "Patter's clients sell solar and home services, and their reps had to price loans, leases and PPAs on the spot. "
         "I led one real-time pricing engine across all three for 4 clients, and a rep-guided checkout that shows the payment impact of each add-on. "
-        "Its AI conversation analysis found 40% of one client's reps going off script, and coaching rose from <strong>about 4 sessions a month to about 1 a day</strong>.",
+        "Its AI conversation analysis found 40% of one client's reps going off script, and coaching rose from <strong>weekly to daily</strong>.",
         # The B2B contract-pricing dollar figures stay off until Chase OKs publishing them (case-study doc [check]).
         "A lender rules engine cut onboarding a new lender <strong>from 4 weeks to 1 week</strong>, and I integrated 6+ lenders. "
         "An agentic pipeline read each lender's API documents and, with an engineer in the loop, built, tested and fixed the integration, cutting a new one from <strong>2 engineers for a 2-week sprint to 1–2 days</strong>. "
-        "Patter's agents ran on a LangGraph platform, and I defined a trust ladder for 6 of them, from human-run to AI with human observation, with audit logs, undo and approvals. "
+        "Patter's agents ran on one agent platform, and I defined a trust ladder for 6 of them, from human-run to AI with human observation, with audit logs, undo and approvals. "
         "Every model call went through one shared gateway with rate limits, failover and spend tracking that routed each use case by accuracy and cost."]),
     ("ADT Solar", [("Senior Product Manager", "Nov 2021 – Jan 2023"), ("Product Manager", "Oct 2020 – Nov 2021")], [
         "I joined as the first PM for ADT's solar division, where complex solar contracts were slow to review. "
-        "A rep-guided checkout cut contract review <strong>about 60%</strong>. "
+        "A rep-guided checkout cut project-intake review <strong>60%</strong>. "
         "A training app for new reps cut training from <strong>6 weeks to 2</strong> and tripled the training team's onboarding capacity without adding trainers.",
         "As senior PM I built the credit-check and offer engine: 5 lenders, <strong>35,000+ applications a month</strong>, and 110% year-over-year sales growth. "
         "I built the lender allocation platform (GoodLeap, Sunlight, Mosaic, Dividend and others). "
@@ -877,7 +877,7 @@ PAGES = [
 # Hidden pages (Chase, Nov 18: the Studio and its console use real data and aren't ready to show). Their content
 # stays in PAGES below, so they can come back; the site serves a "moved" stub at the old address instead, keeps
 # them out of the nav and the sitemap, and never links to them.
-HIDDEN = ("studio.html", "pm-tools.html", "about.html", "energy-scanner.html", "charlie.html", "crew-clock.html", "role-radar.html")
+HIDDEN = ("studio.html", "pm-tools.html", "about.html", "energy-scanner.html", "charlie.html", "role-radar.html")
 HIDDEN_STUB = """<div class="read"><p class="eyebrow">Moved</p><h1>This page isn't public right now.</h1>
 <p class="lede">It will be back. In the meantime the <a href="/">work page</a> has everything I'm showing.</p></div>"""
 # About folded into the home page (Chase, Nov 25: keep the navigation shallow). Its content stays in PAGES, not deleted.
@@ -885,7 +885,7 @@ HIDDEN_TARGET = {"about.html": "/#about", "energy-scanner.html": "/building.html
                  "charlie.html": "/building.html", "crew-clock.html": "/building.html",
                  "role-radar.html": "/building.html"}
 # Energy Scanner is off the portfolio (Chase, Nov 25): no product page, no try/ page. Its DEMOS row stays so it can return.
-HIDDEN_DEMOS = {"Energy Scanner", "Charlie", "Crew Clock", "Role Radar"}  # Charlie and Crew Clock too (Chase, Nov 25: hide for now)
+HIDDEN_DEMOS = {"Energy Scanner", "Charlie", "Role Radar"}  # Crew Clock is back (Chase, Dec 3: proof of hands-on agent building for the recruiter calls)
 
 
 # ---- Hand-built pages (home, Building, Agents) carry the standard header too ---------------------------------------
