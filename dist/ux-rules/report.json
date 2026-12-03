@@ -1,29 +1,29 @@
 [
   {
     "view": "home-phone",
-    "url": "file:///home/user/holroydchase-afk.github.io/resume.html",
+    "url": "http://localhost:8765/index.html",
     "findings": [
       {
         "rule": "V2",
-        "what": "9 font sizes (12, 14, 14.5, 15, 17, 19, 21, 24, 34px); pick a scale of 8 or fewer",
+        "what": "10 font sizes (14, 15, 17, 18, 19, 20, 24, 28, 33, 34px); pick a scale of 8 or fewer",
         "where": "page"
       }
     ]
   },
   {
     "view": "home-laptop",
-    "url": "file:///home/user/holroydchase-afk.github.io/resume.html",
+    "url": "http://localhost:8765/index.html",
     "findings": [
       {
         "rule": "V2",
-        "what": "9 font sizes (12, 14, 14.5, 15, 17, 21, 22, 32, 56px); pick a scale of 8 or fewer",
+        "what": "13 font sizes (14, 15, 17, 18, 19, 20, 21, 22, 26, 30, 42, 50, 54px); pick a scale of 8 or fewer",
         "where": "page"
       }
     ]
   },
   {
     "view": "home-reflow",
-    "url": "file:///home/user/holroydchase-afk.github.io/resume.html",
+    "url": "http://localhost:8765/index.html",
     "findings": []
   }
 ]
