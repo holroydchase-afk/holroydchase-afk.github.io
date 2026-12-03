@@ -152,9 +152,9 @@ await check("UNI-8 demo-bar.js draws the standard header on a direct visit, and 
   await b.ctx.close();
 });
 
-await check("UNI-12 Energy Scanner, Charlie and Role Radar are off the portfolio: stubs redirect to Building, no try pages, no links, not in the sitemap", async () => {
+await check("UNI-12 Energy Scanner, Charlie, Crew Clock and Role Radar are off the portfolio: stubs redirect to Building, no try pages, no links, not in the sitemap", async () => {
   const fs = await import("node:fs");
-  for (const slug of ["energy-scanner", "charlie", "role-radar"]) {
+  for (const slug of ["energy-scanner", "charlie", "crew-clock", "role-radar"]) {
     const stub = fs.readFileSync(path.join(ROOT, slug + ".html"), "utf8");
     ok(/http-equiv="refresh"[^>]*url=\/building\.html/.test(stub) && /noindex/.test(stub), slug + " stub should redirect to /building.html and be noindex");
     ok(!fs.existsSync(path.join(ROOT, "try/" + slug + ".html")), slug + " try page should be gone");
@@ -163,19 +163,19 @@ await check("UNI-12 Energy Scanner, Charlie and Role Radar are off the portfolio
     // drop HTML comments with a plain scan (the hidden cards live in comments)
     const parts = fs.readFileSync(path.join(ROOT, f), "utf8").split("<!--");
     const t = parts[0] + parts.slice(1).map(p => p.slice(p.indexOf("-->") + 3)).join("");
-    for (const slug of ["energy-scanner", "charlie", "role-radar"]) ok(!t.includes(slug), f + " still mentions " + slug);
+    for (const slug of ["energy-scanner", "charlie", "crew-clock", "role-radar"]) ok(!t.includes(slug), f + " still mentions " + slug);
   }
 });
 
 await check("UNI-13 apart from the three redirect addresses, no trace of the hidden products is served: no names in any page (comments included), no images", async () => {
   const fs = await import("node:fs");
-  const stubs = new Set(["energy-scanner.html", "charlie.html"]);
-  const names = /energy[ -]scanner|charlie|build slate/i;
+  const stubs = new Set(["energy-scanner.html", "charlie.html", "crew-clock.html"]);
+  const names = /energy[ -]scanner|charlie|crew[ -]clock|build slate/i;
   const pages = fs.readdirSync(ROOT).filter(f => f.endsWith(".html") && !stubs.has(f));
   for (const f of pages) ok(!names.test(fs.readFileSync(path.join(ROOT, f), "utf8")), f + " still names a hidden product");
   ok(!names.test(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8")), "sitemap names a hidden product");
   const served = d => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map(String);
-  for (const f of [...served("assets"), ...served("try")]) ok(!/charlie|energy-scanner/i.test(f), f + " is a hidden product's file in a served folder");
+  for (const f of [...served("assets"), ...served("try")]) ok(!/charlie|crew-clock|energy-scanner/i.test(f), f + " is a hidden product's file in a served folder");
 });
 
 await check("UNI-9 the theme choice carries into the page, and dark has no unreadable header", async () => {
