@@ -275,10 +275,11 @@ def check_home(failures):
     order = [html.find(f'id="{sid}"') for sid in ("hero", "impact", "cases", "ai", "career", "about", "contact")]
     if -1 in order or order != sorted(order):
         failures.append("index.html: sections must run hero, impact, cases, ai, career, about, contact (HOME-1)")
-    # HOME-2 The journey lines link to the case studies and to the building section or page.
+    # HOME-2 The journey lines open the case studies (a #cases link, or a button that opens a case-study dialog,
+    # Dec 3: the proof links land on the proof) and link to the building section or page.
     impact = _section(html, "impact") or ""
-    if 'href="#cases"' not in impact:
-        failures.append('index.html: the journey lines must link to href="#cases" (HOME-2)')
+    if 'href="#cases"' not in impact and 'class="jl csx"' not in impact:
+        failures.append('index.html: the journey lines must open the case studies (HOME-2)')
     if 'href="#ai"' not in impact and 'href="building.html"' not in impact:
         failures.append('index.html: the journey lines must link to href="#ai" or href="building.html" (HOME-2)')
     # HOME-3 At most one primary button in the hero (v60 has none: green marks links and results only).
