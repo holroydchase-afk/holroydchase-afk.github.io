@@ -9,6 +9,8 @@ waiting_on_chase: []
 blockers: []
 -->
 
+**Crew Clock hidden again (Chase, Dec 3, PR open):** he chose to take it off the live portfolio the same day it went on. Back to the Nov 25 hide: home card and case-study dialog removed, product page is a redirect stub to Building, no try/ page, no sitemap entry; home says "Two built" again. Everything else from today stays. Tests UNI-12/13 back to include crew-clock. Crew Clock's own demo at /crew-clock/ keeps serving until that repo unpublishes it.
+
 **UX review fixes (Dec 3, PR 118):** ux-reviewer (phone first, 7/10) found PORT-R1 P0 greeting animated in word by word (now plain text), R2 the proof links landed on a generic section (they now open the Patter and ADT dialogs), R3 the floating section pill covered text on phones (hidden under 700px), R4 Patter dialog walls of text (Evals split into Grounding, Evals, Autonomy, Cost lines; Impact on lines), R5 "Live" pill now "Live demo" on the three Built cards, R7 Resume link added in Contact. Left open (P2): R6 font-size count (10 phone, 13 laptop), R8 dark dialog surface measurement; Chase to confirm the Light default is intended and check the phone on a real device. HOME-2 in check_site.py now accepts dialog buttons.
 
 **Stale resume PDF removed (Dec 3, PR open):** `assets/chase-holroyd-resume.pdf` still carried "dealer fees 3-5 points", "$6M" and a framework name, and no page linked it (the header Resume link goes to resume.html, which is corrected). Deleted it from the served assets, kept in git history; `RESUME_PDF` in build.py now points at resume.html. If Chase wants a PDF again, regenerate it from resume.html. checks ok.

@@ -877,7 +877,7 @@ PAGES = [
 # Hidden pages (Chase, Nov 18: the Studio and its console use real data and aren't ready to show). Their content
 # stays in PAGES below, so they can come back; the site serves a "moved" stub at the old address instead, keeps
 # them out of the nav and the sitemap, and never links to them.
-HIDDEN = ("studio.html", "pm-tools.html", "about.html", "energy-scanner.html", "charlie.html", "role-radar.html")
+HIDDEN = ("studio.html", "pm-tools.html", "about.html", "energy-scanner.html", "charlie.html", "crew-clock.html", "role-radar.html")
 HIDDEN_STUB = """<div class="read"><p class="eyebrow">Moved</p><h1>This page isn't public right now.</h1>
 <p class="lede">It will be back. In the meantime the <a href="/">work page</a> has everything I'm showing.</p></div>"""
 # About folded into the home page (Chase, Nov 25: keep the navigation shallow). Its content stays in PAGES, not deleted.
@@ -885,7 +885,7 @@ HIDDEN_TARGET = {"about.html": "/#about", "energy-scanner.html": "/building.html
                  "charlie.html": "/building.html", "crew-clock.html": "/building.html",
                  "role-radar.html": "/building.html"}
 # Energy Scanner is off the portfolio (Chase, Nov 25): no product page, no try/ page. Its DEMOS row stays so it can return.
-HIDDEN_DEMOS = {"Energy Scanner", "Charlie", "Role Radar"}  # Crew Clock is back (Chase, Dec 3: proof of hands-on agent building for the recruiter calls)
+HIDDEN_DEMOS = {"Energy Scanner", "Charlie", "Crew Clock", "Role Radar"}  # Charlie and Crew Clock hidden (Chase, Nov 25); Crew Clock was shown Dec 3 and removed again the same day
 
 
 # ---- Hand-built pages (home, Building, Agents) carry the standard header too ---------------------------------------
