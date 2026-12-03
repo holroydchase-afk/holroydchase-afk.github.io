@@ -316,7 +316,7 @@ PROOF = [
     ("8+ years", "in pricing, payments and point-of-sale lending"),
     ("14+", "lender integrations shipped"),
     ("2 wks → 48 hrs", "to onboard a new client at Patter"),
-    ("60%", "faster contract review at ADT"),
+    ("50%", "faster contract review at ADT"),
 ]
 
 # Home (WEB-M8, Chase, Oct 30: "Hearth front and center", quality screenshots, immersive). Full-bleed bands, each
@@ -818,7 +818,7 @@ JOBS = [
         "Every model call went through one shared gateway with rate limits, failover and spend tracking that routed each use case by accuracy and cost."]),
     ("ADT Solar", [("Senior Product Manager", "Nov 2021 – Jan 2023"), ("Product Manager", "Oct 2020 – Nov 2021")], [
         "I joined as the first PM for ADT's solar division, where complex solar contracts were slow to review. "
-        "A rep-guided checkout cut contract review <strong>about 60%</strong>. "
+        "A rep-guided checkout cut contract review <strong>50%</strong>. "
         "A training app for new reps cut training from <strong>6 weeks to 2</strong> and tripled the training team's onboarding capacity without adding trainers.",
         "As senior PM I built the credit-check and offer engine: 5 lenders, <strong>35,000+ applications a month</strong>, and 110% year-over-year sales growth. "
         "I built the lender allocation platform (GoodLeap, Sunlight, Mosaic, Dividend and others). "
