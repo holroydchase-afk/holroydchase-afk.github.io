@@ -322,7 +322,7 @@ PROOF = [
 # Home (WEB-M8, Chase, Oct 30: "Hearth front and center", quality screenshots, immersive). Full-bleed bands, each
 # with its own .wrap: hero, featured Hearth, career, the AI work as image rows, closing call. Every screenshot is a
 # demo on sample data (assets/home/ and assets/shots/; re-shoot with Playwright at 390x844 or 1440x900, 2x).
-RESUME_PDF = "assets/chase-holroyd-resume.pdf"
+RESUME_PDF = "resume.html"  # the PDF was removed Dec 3: it carried retired numbers (dealer-fee points, funding figure, a framework name)
 
 
 def phone(src, alt, w=300, h=600, eager=False, cls=""):
@@ -372,7 +372,7 @@ home = f"""<section class="band hero-band"><div class="wrap hero-grid">
 <div class="who-line">{HEADSHOT}<p class="eyebrow">Open to remote senior and staff PM roles</p></div>
 <h1>Staff PM for pricing, payments and <span class="nowrap">point-of-sale</span> lending.</h1>
 <p class="lede">8+ years building the pricing, credit and checkout systems that sell and finance home solar, at Palmetto, ADT and Patter AI. I now use AI to take real problems to working products, with the same discipline: clear rules, tests first and privacy by design.</p>
-<div class="cta"><a class="btn primary" href="#hearth">See the work</a><a class="btn" href="{RESUME_PDF}" download>Download resume (PDF)</a><a class="btn ghost" href="{LINKEDIN}">LinkedIn</a></div>
+<div class="cta"><a class="btn primary" href="#hearth">See the work</a><a class="btn" href="resume.html">Resume</a><a class="btn ghost" href="{LINKEDIN}">LinkedIn</a></div>
 </div>
 <div class="hero-art tiles-wrap">{HERO_GRID}</div>
 </div>
@@ -441,7 +441,7 @@ home = f"""<section class="band hero-band"><div class="wrap hero-grid">
 <section class="band closing"><div class="wrap closing-inner reveal">
 <h2>Senior and staff PM roles in pricing, payments and lending</h2>
 <p class="lede">I'm open to remote roles. LinkedIn is the fastest way to reach me.</p>
-<div class="cta"><a class="btn primary" href="{LINKEDIN}">Connect on LinkedIn</a><a class="btn" href="{RESUME_PDF}" download>Download resume (PDF)</a></div>
+<div class="cta"><a class="btn primary" href="{LINKEDIN}">Connect on LinkedIn</a><a class="btn" href="resume.html">Resume</a></div>
 </div></section>
 <script>
 // Fade sections in as they scroll into view. Without JS, or with reduced motion, everything is simply visible.
