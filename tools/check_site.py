@@ -330,9 +330,93 @@ def check_home(failures):
             failures.append(f"index.html: {' '.join(selector.split())[-60:]} loops an animation; the greeting must stay still (HOME-7)")
 
 
+def _served_html():
+    """Every HTML file pages.yml deploys: the top-level pages plus anything under the folders it copies."""
+    cp = re.search(r"cp -r ([^\n]+) _site/", (ROOT / ".github/workflows/pages.yml").read_text())
+    shipped = cp.group(1).split() if cp else ["*.html", "try", "demo"]
+    files = list(pages()) if "*.html" in shipped else []
+    for name in shipped:
+        if (ROOT / name).is_dir():
+            files += sorted((ROOT / name).rglob("*.html"))
+    return files
+
+
+def check_banned_headline(failures):
+    """WEB-R1: the old headline "A private photo app for split families" is banned. No served page may say "split
+    families" (text, alt, any attribute; any case or spacing), and the Hearth page must not show the laptop
+    screenshot that still carries it."""
+    import html as H
+    shot = "assets/family/laptop-01-demo.webp"
+    if shot in (ROOT / "family-photos.html").read_text():
+        failures.append(f"family-photos.html: still shows {shot}, a screenshot of the banned headline (WEB-R1)")
+    files = _served_html()
+    if not files:
+        failures.append("WEB-R1: found no served HTML to check")
+    for f in files:
+        text = re.sub(r"[\s -]+", " ", H.unescape(f.read_text(errors="replace"))).lower()
+        if "split families" in text or "split family" in text:
+            failures.append(f'{f.relative_to(ROOT)}: says "split families" (WEB-R1)')
+
+
+def check_building_counts(failures):
+    """WEB-R4: on building.html each filter chip's number is the number of cards drawn in its group, and All is the
+    total. Counted from the HTML (cards inside comments are not drawn and don't count)."""
+    from html.parser import HTMLParser
+
+    class Cards(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.group, self.depth, self.counts = None, 0, {}
+            self.chip, self.chips = None, {}
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "section":
+                if self.group:
+                    self.depth += 1
+                elif a.get("data-g"):
+                    self.group, self.depth = a["data-g"], 1
+                    self.counts.setdefault(self.group, 0)
+            if self.group and "kc" in (a.get("class") or "").split():
+                self.counts[self.group] += 1
+            if tag == "button" and a.get("data-f"):
+                self.chip = a["data-f"]
+                self.chips[self.chip] = ""
+
+        def handle_endtag(self, tag):
+            if tag == "section" and self.group:
+                self.depth -= 1
+                if self.depth == 0:
+                    self.group = None
+            if tag == "button":
+                self.chip = None
+
+        def handle_data(self, data):
+            if self.chip:
+                self.chips[self.chip] += data
+
+    p = Cards()
+    p.feed((ROOT / "building.html").read_text())
+    if not p.counts or not p.chips:
+        failures.append("building.html: found no card groups or no filter chips (WEB-R4)")
+        return
+    want = dict(p.counts, all=sum(p.counts.values()))
+    for key in sorted(set(want) | set(p.chips)):
+        label = " ".join(p.chips.get(key, "").split())
+        m = re.search(r"(\d+)\s*$", label)
+        if key not in p.chips:
+            failures.append(f"building.html: group {key} has {want[key]} cards but no filter chip (WEB-R4)")
+        elif key not in want:
+            failures.append(f'building.html: chip "{label}" has no group of cards (WEB-R4)')
+        elif not m:
+            failures.append(f'building.html: chip "{label}" shows no number; {want[key]} cards are drawn (WEB-R4)')
+        elif int(m.group(1)) != want[key]:
+            failures.append(f'building.html: chip "{label}" but {want[key]} cards are drawn in {key} (WEB-R4)')
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
-          check_home, check_make_your_own, check_uniform]
+          check_home, check_make_your_own, check_uniform, check_banned_headline, check_building_counts]
 
 
 def main():
