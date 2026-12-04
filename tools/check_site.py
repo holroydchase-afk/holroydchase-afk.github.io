@@ -15,7 +15,7 @@ SITE = "https://chaseholroyd.com/"
 # studio.html and pm-tools.html are hidden "moved" stubs (Chase, Nov 18); they stay out of the sitemap.
 NOT_INDEXED = {"404.html", "studio.html", "pm-tools.html", "about.html", "energy-scanner.html", "charlie.html", "crew-clock.html", "role-radar.html"}
 # Root-absolute links that point at another repo's Pages site, not a file here.
-OTHER_REPO_SITES = ("/ccwatts/", "/energy-scanner/", "/role-radar/", "/pm-tools/", "/crew-clock/", "/charlie/", "/websites/", "/Hearth/", "/hearth/")
+OTHER_REPO_SITES = ("/ccwatts/", "/energy-scanner/", "/role-radar/", "/pm-tools/", "/crew-clock/", "/charlie/", "/websites/", "/Hearth/", "/hearth/", "/building-blocks/")
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}")
 # The one public address (Chase, Nov 4 and Nov 13): it may appear on pages; no others.
@@ -516,10 +516,48 @@ def check_headings_and_skip_link(failures):
         elif href[1:] not in o.main_ids:
             failures.append(f"{name}: skip link points at {href}, which is not on or inside <main> (WEB-R10)")
 
+def check_currently_building(failures):
+    """WEB-CB1 Currently building (Chase, Dec 4, "Ok make the update"): the second item of the home proof timeline says
+    what is being built now, with Building Blocks linked to its live docs site (a sibling Pages path, not in this repo)."""
+    import html as H
+
+    def norm(fragment):
+        # Tags here are inline (a, span), so they are removed without adding a space: "Blocks</a>," reads "Blocks,".
+        return " ".join(H.unescape(re.sub(r"<[^>]+>", "", fragment)).replace("\u2019", "'").split())
+
+    impact = _section((ROOT / "index.html").read_text(), "impact") or ""
+    ol = re.search(r'<ol class="jr">(.*?)</ol>', impact, re.S)
+    items = re.findall(r"<li\b[^>]*>(.*?)</li>", ol.group(1), re.S) if ol else []
+    # (a) Still exactly two items.
+    if len(items) != 2:
+        failures.append(f"index.html: the proof timeline has {len(items)} items, expected exactly 2 (WEB-CB1)")
+        return
+    first, second = norm(items[0]), norm(items[1])
+    links = [(m.group(1), norm(m.group(2))) for m in re.finditer(r'<a\b[^>]*\bhref="([^"]*)"[^>]*>(.*?)</a>', items[1], re.S)]
+    before = "I'm a full-time dad on a career break, building with Claude Code every day. Two products are built."
+    sentence = ("Currently building: Building Blocks, an open-source component library for my apps, "
+                "and an agent pipeline that builds an MVP from it.")
+    # (b) The approved sentence, word for word.
+    if sentence not in second:
+        failures.append(f'index.html: the second timeline item must say "{sentence}" (WEB-CB1)')
+    # (c) Building Blocks links to the live docs site.
+    if ("/building-blocks/", "Building Blocks") not in links:
+        failures.append('index.html: in the second timeline item, "Building Blocks" must link to /building-blocks/ (WEB-CB1)')
+    # (d) What was there stays, in order: the two sentences, then the new one, then the link.
+    if before not in second:
+        failures.append(f'index.html: the second timeline item must keep "{before}" (WEB-CB1)')
+    if not any(h == "#ai" and t.startswith("See what I built") for h, t in links):
+        failures.append('index.html: the second timeline item must keep its "See what I built" link to #ai (WEB-CB1)')
+    if 'href="#cases"' not in items[0] or "See the Patter case study" not in first:
+        failures.append('index.html: the first timeline item must keep its "See the Patter case study" link (WEB-CB1)')
+    if before in second and sentence in second and "See what I built" in second and not (
+            second.find(before) < second.find(sentence) < second.find("See what I built")):
+        failures.append("index.html: the new sentence goes after \"Two products are built.\" and before \"See what I built\" (WEB-CB1)")
+
 
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
-          check_home, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
+          check_home, check_currently_building, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
           check_building_pills, check_headings_and_skip_link]
 
 
