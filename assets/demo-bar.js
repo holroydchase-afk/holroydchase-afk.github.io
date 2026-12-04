@@ -49,7 +49,17 @@
       '<div class="hr"><nav aria-label="Main"><a href="/#cases">Case studies</a><a class="keep" href="/building.html">Building</a><a href="/agents.html">Agents</a><a href="/resume.html">Resume</a><a class="keep" href="/#contact">Contact</a></nav>' +
       '<div class="thw"><button class="thm" id="sb-tog" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sb-menu" aria-label="Theme" title="Theme">' + SUN + MOON + SYS + '</button>' +
       '<div class="tmenu" id="sb-menu" hidden role="group" aria-label="Theme"><button type="button" data-m="light" role="menuitemradio" aria-checked="false">Light</button><button type="button" data-m="dark" role="menuitemradio" aria-checked="false">Dark</button><button type="button" data-m="system" role="menuitemradio" aria-checked="false">System</button></div></div></div></div>';
+    // WEB-R10: a skip link, just before the header, to the demo's own content (its <main>, else the first block after the header).
+    var kids = document.body.children, main = document.querySelector("main,[role=main]"), skip;
+    for (var i = 0; !main && i < kids.length; i++) if (!/^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT)$/.test(kids[i].tagName) && !kids[i].hidden) main = kids[i];
+    if (main) {
+      if (!main.id) main.id = "demo-main";
+      if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+      skip = document.createElement("a");
+      skip.id = "site-bar-skip"; skip.href = "#" + main.id; skip.textContent = "Skip to content";
+    }
     document.body.insertBefore(b, document.body.firstChild);
+    if (skip) document.body.insertBefore(skip, b);
     if (/^\/hearth(\/|$)/i.test(location.pathname)) {
       var chip = document.createElement("button");
       chip.type = "button"; chip.className = "demo-chip";
