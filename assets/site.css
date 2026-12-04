@@ -35,6 +35,10 @@ ul.clean li{margin-top:8px}
 p.small{font-size:15px;color:var(--muted)}
 .nowrap{white-space:nowrap}
 @media(max-width:699px){.wide-only{display:none}}
+/* Screenshot rows inside a product story (WEB-R2): never wider than the panel. */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.gallery-wide{margin:16px 0 0}
+.gallery-wide img,.gallery img{display:block;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 
 /* Buttons: one primary per view; the rest are outlined. */
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}

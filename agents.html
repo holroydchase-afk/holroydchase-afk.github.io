@@ -431,6 +431,9 @@ header nav{gap:0}
 
 /* page-wide variant: wrap the canvas in a fixed layer and pass window.HERO_BG={hero:'pgfx'} before the script */
 .fxpage{position:fixed;inset:0;z-index:0;pointer-events:none}.fxpage #fx{display:block}
+/* WEB-R3 (Chase, Dec 4): a still, page-colour fade between the constellation and the hero text (left-aligned here); a gradient, never a blur */
+.topfx::after{content:"";position:absolute;z-index:0;pointer-events:none;top:0;bottom:0;left:50%;width:min(100%,1240px);transform:translateX(-50%);background:radial-gradient(ellipse 62% 78% at 34% 50%,var(--bg) 0,var(--bg) 62%,transparent 100%)}
+@media(max-width:700px){.topfx::after{background:radial-gradient(ellipse 70% 58% at 50% 50%,var(--bg) 0,var(--bg) 70%,transparent 100%)}}
 /* v41 slim product cards */.prd.chp{padding:20px 24px}.prd .pb{font-size:clamp(22px,2.2vw,26px);margin-top:6px}.prd .vb{margin-top:6px}.prd .mm{margin-top:14px;font-size:clamp(24px,2.6vw,30px)}.prd .ml2{margin-top:2px}.prd .chips3{margin-top:12px;gap:6px}.prd .pact{margin-top:16px;gap:8px 14px}.prd .btn{min-height:48px;padding:0 20px}/* v42 drawer: one title, one stat, four labelled sections, two actions */
 .drw .co{font-size:clamp(30px,4vw,38px)}.drw .dates{margin:6px 0 0}
 .drw .sb{margin-top:20px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--sec2)}
@@ -608,7 +611,7 @@ header nav{gap:0}
 @media(max-width:600px){.ag .agst{grid-template-columns:1fr}}
 </style>
 <main class="ag">
-<section class="hero" id="hero" data-fx="stars"><canvas id="fx" aria-hidden="true"></canvas><div class="w"><div class="center">
+<section class="hero topfx" id="hero" data-fx="stars"><canvas id="fx" aria-hidden="true"></canvas><div class="w"><div class="center">
 <p class="dates">Agents</p>
 <h1>Three agents I built and measured</h1>
 <p class="agl">A UX reviewer, a QA engineer and a staff PM. Each has a written job, a run log and an eval against a plain Claude session. This page shows what the runs support and where they don&rsquo;t.</p>

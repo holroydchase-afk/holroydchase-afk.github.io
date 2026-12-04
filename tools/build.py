@@ -464,7 +464,6 @@ family = product(
         ("What I built", '<ul class="clean"><li><b>Groups you name:</b> share with Everyone, one side of the family, or an event. One person can be in several groups.</li>'
          "<li><b>No social pressure:</b> no \"Seen by 3 of 8\" count. A returned heart shows the photo arrived.</li>"
          "<li><b>Built for grandparents:</b> large text and tap targets, words under every icon, and a 6-digit email code instead of a password.</li></ul>"
-         '<figure class="gallery-wide wide-only"><img src="assets/family/laptop-01-demo.webp" width="1200" height="750" loading="lazy" alt="The demo on a laptop: the app beside a short guide"></figure>'
          '<div class="gallery">'
          '<img src="assets/family/iphone-02-share.webp" width="390" height="844" loading="lazy" alt="Share screen: a picked photo, a caption, and the group that will see it">'
          '<img src="assets/family/iphone-03-posted.webp" width="390" height="844" loading="lazy" alt="Photos as the parent: the new post says who it was shared with">'
@@ -911,6 +910,24 @@ def fullscreen_page(key):
     return page(f"try/{repo}.html", f"{key} demo", f"The {key} demo at full size, on made-up sample data.", body)
 
 
+def building_chip_counts(t):
+    """WEB-R4: each filter chip on building.html shows the number of cards drawn in its group, and All the total.
+    Counted from the page itself (cards inside comments are not drawn), so the chips can't drift from the cards."""
+    live = re.sub(r"<!--.*?-->", "", t, flags=re.S)
+    counts = {}
+    for m in re.finditer(r'<section\b[^>]*\bdata-g="([^"]+)"[^>]*>', live):
+        end = live.find("</section>", m.end())
+        counts[m.group(1)] = len(re.findall(r'class="(?:[^"]* )?kc(?: [^"]*)?"', live[m.end():end if end != -1 else len(live)]))
+    counts["all"] = sum(counts.values())
+
+    def chip(m):
+        key = m.group(2)
+        if key not in counts:
+            return m.group(0)
+        return m.group(1) + re.sub(r"\s*\d+\s*$", "", m.group(3)) + f" {counts[key]}" + m.group(4)
+    return re.sub(r'(<button\b[^>]*\bdata-f="([^"]+)"[^>]*>)([^<]*)(</button>)', chip, t)
+
+
 def patch_handbuilt():
     for fname in ("index.html", "building.html", "agents.html"):
         p = ROOT / fname
@@ -937,6 +954,8 @@ def patch_handbuilt():
             # the hand-built CSS shows only #navc and #navk on phones; Building (#navb) is the other link that stays
             t = t.replace("header nav a:not(#navc):not(#navk)", "header nav a:not(#navc):not(#navb)")
             t = t.replace("header nav a#navc,header nav a#navk{display:inline-flex}", "header nav a#navc,header nav a#navb{display:inline-flex}")
+        if fname == "building.html":
+            t = building_chip_counts(t)
         # product links: the raw demo address becomes the product page (the demo opens inside it)
         for slug, pg in PRODUCT_PAGE.items():
             t = t.replace(f'href="https://chaseholroyd.com/{slug}/"', f'href="{pg}"')

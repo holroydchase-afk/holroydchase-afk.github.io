@@ -3,11 +3,22 @@
 stage: live
 goal: portfolio
 milestone: PMT-M3.5
-now: Dec 3 recruiter-call tune (PR open, waits for Chase's go); WEB-M14 one page system (PR open, preview, waits for Chase's go); earlier WEB-M13.12 v70 copy, skills filter and share-card-v3 (live); v67 home, no dates, Studio hidden, self-hosted font and the greeting fix are live
+now: Dec 4 polish and verify pass, PR A (WEB-R1 to R6 fixed on the branch, not pushed; waits for qa-tdd 3x, then Chase's go); Dec 3 recruiter-call tune (PR open, waits for Chase's go); WEB-M14 one page system (PR open, preview, waits for Chase's go); earlier WEB-M13.12 v70 copy, skills filter and share-card-v3 (live); v67 home, no dates, Studio hidden, self-hosted font and the greeting fix are live
 next: re-scrape the LinkedIn Post Inspector for the new card; confirm the hello@chaseholroyd.com test email; then bring About and product pages into the home look one PR at a time
 waiting_on_chase: []
 blockers: []
 -->
+
+**Polish and verify pass, PR A (Dec 4; on the branch, not pushed, waits for qa-tdd 3x and Chase's go):** improve and verify, no overhaul. Red tests first (qa-tdd, commit 6026906), then:
+- WEB-R1: the laptop screenshot on the Hearth page carried the banned "split families" headline and old tabs. The live Hearth demo still shows that headline, so no re-shoot: the figure is removed and `assets/family/laptop-01-demo.webp` deleted.
+- WEB-R2: `.gallery` had no CSS; the three phone shots are now a three-column grid that never runs past the panel (375 and 1280).
+- WEB-R3 (Chase, Dec 4): a still, page-colour radial fade (`.topfx::after`, no blur, no animation) sits above the constellation and below the hero text on home; it stays inside `.topfx` (hero plus the two timeline items). Agents has the same constellation behind its hero, so its hero section takes the `topfx` class and a left-weighted fade.
+- WEB-R4: Building's filter chips are counted from the drawn cards by `building_chip_counts()` in `tools/build.py` (now All 17, Built 3, Building 2, Tools 12).
+- WEB-R5: the Contact Resume link uses the site link colour (`--cta`), underlined; the line is no longer dimmed to 85%, which would have left the link under 4.5:1.
+- WEB-R6: under 440px the invisible header name no longer takes space on home, so the theme button and its menu stay on screen at 375.
+- Suites: `check_site.py` ok, `test_polish.mjs` 13/13, `test_product_pages.mjs` 28/28 (one run each; qa-tdd runs 3x). Before and after shots in /mnt/project-files/portfolio-polish/.
+- Left for Chase: WEB-R11 the Tools heading, WEB-R12 the resume headline, and whether Agents counts as built. Also for the Hearth repo: its live demo still says "split families", and the three phone shots still on the Hearth page show the old tabs (Photos, Share, Groups, Me) and a "Dad's side" group name; re-shoot once the demo is fixed.
+- Next: qa-tdd 3x, ux-reviewer, then open PR A.
 
 **Home proof timeline back to two items (Chase, Dec 4):** the four-line intro under the hero is reverted to the two-item version from before PR 117 (Patter agents line, then the full-time dad line). The dad line says "Two products are built" now that Crew Clock is hidden. The Patter case card and dialog changes from Dec 3 stay (48 hours, 40% off script, verbal consent, manager coaching time 60%, weekly to daily, evals lines), so the call-review proof lives there, not in the intro. checks ok.
 
