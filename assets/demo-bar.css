@@ -1,5 +1,12 @@
 /* Placement for the standard header on a demo page (see demo-bar.js). The look comes from header.css. */
 #site-bar{position:fixed;top:0;left:0;right:0;z-index:2147483000}
+/* WEB-R7: the same gutters as the main site's header (.w comes from each page's own CSS there; demos have none). */
+#site-bar .w{max-width:1120px;margin:0 auto;padding:0 20px;box-sizing:border-box}
+/* WEB-R10: skip link, drawn just before the header so it is the first stop for the Tab key; shown when it has focus
+   (same look as .skip in site.css). It sits outside #site-bar so the header's first item is still the name. */
+#site-bar-skip{position:fixed;left:-999px;top:8px;z-index:2147483001;padding:8px 14px;background:#fff;color:#111;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;font:400 17px "Atkinson Hyperlegible Next",system-ui,sans-serif}
+html[data-theme=dark] #site-bar-skip{background:#141414;color:#fff}
+#site-bar-skip:focus{left:16px}
 #site-bar [data-m]{font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
 html{--site-bar-h:65px}
 body{padding-top:65px!important;box-sizing:border-box}

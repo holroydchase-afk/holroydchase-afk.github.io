@@ -414,9 +414,113 @@ def check_building_counts(failures):
             failures.append(f'building.html: chip "{label}" but {want[key]} cards are drawn in {key} (WEB-R4)')
 
 
+def _pills(html):
+    """The words in each status pill (class "stg") in a piece of HTML."""
+    return [_text(x) for x in re.findall(r'<span class="stg\b[^"]*"[^>]*>(.*?)</span>', html, re.S)]
+
+
+def check_building_pills(failures):
+    """WEB-R9: on building.html the Built section's status pills say "Live demo", the words the home page uses, never
+    a bare "Live". Only the pill wording is checked (not the kickers, and not the Tools section)."""
+    built = _section((ROOT / "building.html").read_text(), "built")
+    if built is None:
+        failures.append("building.html: no Built section (id=built) to check (WEB-R9)")
+        return
+    pills = _pills(built)
+    bare = [p for p in pills if p.lower() == "live"]
+    if bare:
+        failures.append(f'building.html: {len(bare)} Built pill(s) read "Live"; they must read "Live demo" like the home page (WEB-R9)')
+    if "Live demo" not in pills:
+        failures.append(f'building.html: no Built pill reads "Live demo" (pills found: {pills}) (WEB-R9)')
+
+
+def _outline(html):
+    """What WEB-R10 needs from a page: its heading levels in order, the first focusable element in the body, and the
+    ids on or inside <main>. Comments and <template> content are not on the page and don't count."""
+    from html.parser import HTMLParser
+    void = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    class Outline(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.levels, self.first, self.main_ids = [], None, set()
+            self.body, self.main, self.template = False, 0, 0
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "template":
+                self.template += 1
+            if self.template:
+                return
+            if tag == "body":
+                self.body = True
+            if tag == "main" or (self.main and tag not in void):
+                self.main += 1
+            if self.main and a.get("id"):
+                self.main_ids.add(a["id"])
+            if re.fullmatch(r"h[1-6]", tag):
+                self.levels.append(int(tag[1]))
+            if self.body and self.first is None and "hidden" not in a and "disabled" not in a:
+                tab = a.get("tabindex")
+                natural = (tag == "a" and "href" in a) or tag in ("button", "select", "textarea", "summary", "iframe") \
+                    or (tag == "input" and a.get("type") != "hidden")
+                if (natural and not (tab or "").startswith("-")) or (tab is not None and not tab.startswith("-")):
+                    self.first = (tag, a)
+
+        def handle_endtag(self, tag):
+            if tag == "template" and self.template:
+                self.template -= 1
+            elif self.main and not self.template and tag not in void:
+                self.main -= 1
+
+    o = Outline()
+    o.feed(html)
+    return o
+
+
+# The three small demos served from this repo; demo-bar.js draws their header in the browser.
+DEMO_PAGES = ("demo/font-tester/index.html", "demo/fruit-palettes/index.html", "demo/share-start-tester/index.html")
+
+
+def check_headings_and_skip_link(failures):
+    """WEB-R10: every served page with the standard site header (all but the home page, which this PR leaves alone)
+    has exactly one h1 (it may be visually hidden, as on try/*), never skips a heading level going down (h2 then h4),
+    and its first focusable element is a skip link to something on or inside <main>.
+    Hidden "moved" stubs: one h1 and no skipped level; the skip link is not required there (they redirect at once).
+    Demo pages: one h1 and no skipped level here; their header is drawn by demo-bar.js, so their skip link is checked
+    in the browser (tools/test_polish.mjs), not in this file."""
+    files = [p for p in pages() if p.name != "index.html"] + sorted((ROOT / "try").glob("*.html")) + [ROOT / d for d in DEMO_PAGES]
+    for f in files:
+        name = str(f.relative_to(ROOT))
+        if not f.exists():
+            failures.append(f"{name}: page is missing (WEB-R10)")
+            continue
+        html = f.read_text(errors="replace")
+        o = _outline(html)
+        h1s = o.levels.count(1)
+        if h1s != 1:
+            failures.append(f"{name}: has {h1s} <h1>, needs exactly one (WEB-R10)")
+        last = 0
+        for level in o.levels:
+            if last and level > last + 1:
+                failures.append(f"{name}: heading jumps from h{last} to h{level} (WEB-R10)")
+                break
+            last = level
+        if 'http-equiv="refresh"' in html or name in DEMO_PAGES:
+            continue
+        tag, a = o.first or ("nothing", {})
+        href = a.get("href", "")
+        if tag != "a" or not href.startswith("#") or len(href) < 2:
+            what = f'<{tag} href="{href}">' if href else f"<{tag}>"
+            failures.append(f"{name}: first focusable element is {what}, not a skip link to the main content (WEB-R10)")
+        elif href[1:] not in o.main_ids:
+            failures.append(f"{name}: skip link points at {href}, which is not on or inside <main> (WEB-R10)")
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
-          check_home, check_make_your_own, check_uniform, check_banned_headline, check_building_counts]
+          check_home, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
+          check_building_pills, check_headings_and_skip_link]
 
 
 def main():

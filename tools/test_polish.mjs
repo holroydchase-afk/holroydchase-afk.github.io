@@ -1,4 +1,4 @@
-// Polish checks (WEB-R2, R3, R5, R6): what a visitor sees in a real browser, phone and laptop, light and dark.
+// Polish checks (WEB-R2, R3, R5, R6, R7, R8, R10): what a visitor sees in a real browser, phone and laptop, light and dark.
 // Plain node + playwright, same shape as test_product_pages.mjs: its own static server, a made-up stand-in for the
 // product demos (they live in other repos), external hosts blocked.
 // Run: node tools/test_polish.mjs   (exit 1 on any failure)
@@ -117,6 +117,104 @@ await check("WEB-R6 index.html at 375: the theme button's right edge is inside t
   ok(r.left >= 0, `theme button starts at ${r.left}`);
   await ctx.close();
 });
+
+// The three small demos served from this repo. demo-bar.js draws the standard header (#site-bar) on each.
+const DEMO_PAGES = ["/demo/font-tester/", "/demo/fruit-palettes/", "/demo/share-start-tester/"];
+// Contrast helpers run in the page: colours are painted on a canvas, so any CSS colour format works.
+const COLOUR_TOOLS = `(() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const px = () => [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  const paint = c => { g.fillStyle = "#000"; g.fillStyle = c; g.fillRect(0, 0, 1, 1); };
+  const rgb = c => { paint("#fff"); paint(c); return px(); };
+  const lum = c => { const [r, gg, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+  const onWhite = c => 1.05 / (lum(c) + 0.05);
+  return { rgb, onWhite };
+})()`;
+
+// WEB-R7: on the demo pages the injected header fits the window: theme button inside it, name not against the edge.
+for (const url of DEMO_PAGES) for (const width of WIDTHS) {
+  await check(`WEB-R7 ${url} at ${width}: the header's theme button ends inside the window and its first item starts 16px or more from the left`, async () => {
+    const { ctx, page } = await open(url, width);
+    await page.waitForSelector("#site-bar", { state: "attached", timeout: 5000 }).catch(() => {});
+    ok(await page.locator("#site-bar").count() === 1, "no injected header (#site-bar) on the page");
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+      const bar = document.querySelector("#site-bar");
+      const seen = e => { const b = e.getBoundingClientRect(), c = getComputedStyle(e); return b.width > 0 && b.height > 0 && c.visibility !== "hidden" && c.display !== "none"; };
+      const box = e => { const b = e.getBoundingClientRect(); return { left: Math.round(b.left * 10) / 10, right: Math.round(b.right * 10) / 10 }; };
+      const tog = bar.querySelector("button.thm");
+      const first = [...bar.querySelectorAll("a,button")].find(seen);
+      return { vw: window.innerWidth, tog: tog && seen(tog) ? box(tog) : null, first: first ? { ...box(first), what: (first.getAttribute("aria-label") || first.textContent).trim().slice(0, 40) } : null };
+    });
+    ok(m.tog, "theme button not visible in the header");
+    ok(m.first, "no visible link or button in the header");
+    const problems = [];
+    if (m.tog.right > m.vw) problems.push(`theme button runs from ${m.tog.left} to ${m.tog.right}, window is ${m.vw} wide`);
+    if (m.first.left < 16) problems.push(`first header item ("${m.first.what}") starts at ${m.first.left}px, want 16 or more`);
+    ok(problems.length === 0, problems.join("\n"));
+    await ctx.close();
+  });
+}
+
+// WEB-R8: a visitor in dark theme who prints the resume gets dark text on white paper, with readable links.
+await check("WEB-R8 resume.html dark theme, printed: white page, dark body text, header links 4.5:1 or better on white", async () => {
+  const { ctx, page } = await open("/resume.html", 1280, "dark");
+  await page.emulateMedia({ media: "print" });
+  await page.waitForTimeout(200);
+  const m = await page.evaluate(tools => {
+    const { rgb, onWhite } = eval(tools);
+    const cs = e => getComputedStyle(e);
+    const over = (...layers) => { const cv = document.createElement("canvas"); cv.width = cv.height = 1; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); for (const c of layers) { g.fillStyle = "rgba(0,0,0,0)"; g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const page = over(cs(document.documentElement).backgroundColor, cs(document.body).backgroundColor);
+    const text = ["body", ".resume h1", ".resume p:not(.eyebrow):not(.lede):not(.contact)", ".resume h2", ".resume .job h3"].map(sel => {
+      const e = document.querySelector(sel); if (!e) return { sel, missing: true };
+      const c = rgb(cs(e).color); return { sel, c, ratio: onWhite(c) };
+    });
+    const links = [...document.querySelectorAll(".resume .contact a")].map(a => { const c = rgb(cs(a).color); return { text: a.textContent.trim(), c, ratio: onWhite(c) }; });
+    return { page, text, links, bgImg: cs(document.body).backgroundImage };
+  }, COLOUR_TOOLS);
+  const problems = [];
+  if (m.page.join() !== "255,255,255") problems.push(`page background prints as rgb(${m.page}), want rgb(255,255,255)`);
+  if (m.bgImg !== "none") problems.push(`body has a background image in print: ${m.bgImg.slice(0, 60)}`);
+  for (const t of m.text) {
+    if (t.missing) problems.push(`nothing matches ${t.sel}`);
+    else if (t.ratio < 4.5) problems.push(`${t.sel} text prints as rgb(${t.c}), ${t.ratio.toFixed(2)}:1 on white, want dark text (4.5:1 or better)`);
+  }
+  if (m.links.length < 2) problems.push(`expected the LinkedIn and site links in the resume's contact line, found ${m.links.length}`);
+  for (const l of m.links) if (l.ratio < 4.5) problems.push(`link "${l.text}" prints as rgb(${l.c}), ${l.ratio.toFixed(2)}:1 on white, want 4.5:1`);
+  ok(problems.length === 0, problems.join("\n"));
+  await ctx.close();
+});
+
+// WEB-R10 (browser half): the first focusable thing on the page is a skip link that goes to real content, and it shows
+// when it has focus. check_site.py covers the static pages; the demos are here because their header is drawn by script.
+// building.html and agents.html are here too, to prove the link can be seen once it is focused.
+for (const url of ["/building.html", "/agents.html", ...DEMO_PAGES]) {
+  await check(`WEB-R10 ${url}: the first focusable element is a skip link to content on the page, visible when focused`, async () => {
+    const { ctx, page } = await open(url, 1280);
+    if (url.startsWith("/demo/")) await page.waitForSelector("#site-bar", { state: "attached", timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+      const el = [...document.body.querySelectorAll("a[href],button,input,select,textarea,summary,iframe,[tabindex]")].find(e =>
+        !e.disabled && !e.closest("[hidden]") && e.type !== "hidden" && e.tabIndex >= 0 && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden");
+      if (!el) return null;
+      const href = el.getAttribute("href") || "";
+      let target = null; try { target = href.startsWith("#") && href.length > 1 ? document.querySelector(href) : null; } catch (e) {}
+      el.focus();
+      const b = el.getBoundingClientRect();
+      return { tag: el.tagName.toLowerCase(), href, text: el.textContent.trim().slice(0, 40), target: !!target, inBar: !!(target && target.closest("#site-bar, header.site")),
+        focused: document.activeElement === el, box: { left: b.left, top: b.top, right: b.right, bottom: b.bottom, w: b.width, h: b.height }, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    ok(m, "nothing focusable on the page");
+    ok(m.tag === "a" && m.href.startsWith("#") && m.href.length > 1, `first focusable element is <${m.tag}${m.href ? ` href="${m.href}"` : ""}> "${m.text}", not a skip link`);
+    ok(m.target, `skip link points at ${m.href}, which is not on the page`);
+    ok(!m.inBar, `skip link points at ${m.href}, which is inside the header`);
+    ok(m.focused, "skip link did not take focus");
+    ok(m.box.w > 1 && m.box.h > 1 && m.box.left >= 0 && m.box.top >= 0 && m.box.right <= m.vw && m.box.bottom <= m.vh, `focused skip link is not on screen: ${JSON.stringify(m.box)}`);
+    await ctx.close();
+  });
+}
 
 await browser.close();
 server.close();

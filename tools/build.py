@@ -906,7 +906,7 @@ def fullscreen_page(key):
                 f'<button class="btn" type="button" data-reload>Reload</button><a class="btn" href="{code_url}">Code</a></div>')
     inner = (f'<iframe title="{key} demo" allow="clipboard-write"></iframe><div class="wait">Loading the demo…</div>'
              f'<div class="down" hidden><p>The demo isn\'t up right now.</p><p><a href="{code_url}">See the code on GitHub</a></p></div>')
-    body = f'<section class="fullview"><div class="view" data-demo="{demo}" aria-label="{key} demo">{controls}<div class="screen">{inner}</div></div></section>'
+    body = f'<h1 class="vh">{key} demo</h1><section class="fullview"><div class="view" data-demo="{demo}" aria-label="{key} demo">{controls}<div class="screen">{inner}</div></div></section>'
     return page(f"try/{repo}.html", f"{key} demo", f"The {key} demo at full size, on made-up sample data.", body)
 
 
