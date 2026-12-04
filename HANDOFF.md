@@ -9,6 +9,8 @@ waiting_on_chase: []
 blockers: []
 -->
 
+**Home proof timeline back to two items (Chase, Dec 4):** the four-line intro under the hero is reverted to the two-item version from before PR 117 (Patter agents line, then the full-time dad line). The dad line says "Two products are built" now that Crew Clock is hidden. The Patter case card and dialog changes from Dec 3 stay (48 hours, 40% off script, verbal consent, manager coaching time 60%, weekly to daily, evals lines), so the call-review proof lives there, not in the intro. checks ok.
+
 **Crew Clock hidden again (Chase, Dec 3, PR open):** he chose to take it off the live portfolio the same day it went on. Back to the Nov 25 hide: home card and case-study dialog removed, product page is a redirect stub to Building, no try/ page, no sitemap entry; home says "Two built" again. Everything else from today stays. Tests UNI-12/13 back to include crew-clock. Crew Clock's own demo at /crew-clock/ keeps serving until that repo unpublishes it.
 
 **UX review fixes (Dec 3, PR 118):** ux-reviewer (phone first, 7/10) found PORT-R1 P0 greeting animated in word by word (now plain text), R2 the proof links landed on a generic section (they now open the Patter and ADT dialogs), R3 the floating section pill covered text on phones (hidden under 700px), R4 Patter dialog walls of text (Evals split into Grounding, Evals, Autonomy, Cost lines; Impact on lines), R5 "Live" pill now "Live demo" on the three Built cards, R7 Resume link added in Contact. Left open (P2): R6 font-size count (10 phone, 13 laptop), R8 dark dialog surface measurement; Chase to confirm the Light default is intended and check the phone on a real device. HOME-2 in check_site.py now accepts dialog buttons.
