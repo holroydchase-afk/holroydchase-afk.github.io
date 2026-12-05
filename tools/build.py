@@ -928,6 +928,27 @@ def building_chip_counts(t):
     return re.sub(r'(<button\b[^>]*\bdata-f="([^"]+)"[^>]*>)([^<]*)(</button>)', chip, t)
 
 
+# The animated constellation behind the hero on home and Agents (hero-bg.js, inline in index.html and agents.html).
+# Off for now (Chase, Dec 4: "Remove constellation for now"). Set to True and run this file to bring it back exactly as it was.
+# Off: the canvas sits inside a <template> (not drawn, not in the page) and the script is plain text (never runs, so
+# ?fx= in the address cannot switch it on either). The hero-background CSS, the .topfx::after fade and data-fx stay as they are.
+HERO_FX = False
+HERO_FX_SWAPS = [  # (on, off)
+    ('<canvas id="fx" aria-hidden="true"></canvas>',
+     '<template data-hero-fx="off"><canvas id="fx" aria-hidden="true"></canvas></template>'),
+    ('<script>/* hero-bg.js:', '<script type="text/plain" data-hero-fx="off">/* hero-bg.js:'),
+]
+
+
+def hero_fx(t, on):
+    """Switch the hero background on or off in a hand-built page. Safe to run again: each form is replaced only by the other."""
+    for live, parked in HERO_FX_SWAPS:
+        t = t.replace(parked, live)
+        if not on:
+            t = t.replace(live, parked)
+    return t
+
+
 def patch_handbuilt():
     for fname in ("index.html", "building.html", "agents.html"):
         p = ROOT / fname
@@ -956,6 +977,8 @@ def patch_handbuilt():
             t = t.replace("header nav a#navc,header nav a#navk{display:inline-flex}", "header nav a#navc,header nav a#navb{display:inline-flex}")
         if fname == "building.html":
             t = building_chip_counts(t)
+        else:
+            t = hero_fx(t, HERO_FX)
         # product links: the raw demo address becomes the product page (the demo opens inside it)
         for slug, pg in PRODUCT_PAGE.items():
             t = t.replace(f'href="https://chaseholroyd.com/{slug}/"', f'href="{pg}"')
