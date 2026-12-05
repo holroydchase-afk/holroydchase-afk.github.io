@@ -1,4 +1,4 @@
-// Polish checks (WEB-R2, R3, R5, R6, R7, R8, R10): what a visitor sees in a real browser, phone and laptop, light and dark.
+// Polish checks (WEB-R2, R3, R5, R6, R7, R8, R10, WEB-CX1): what a visitor sees in a real browser, phone and laptop, light and dark.
 // Plain node + playwright, same shape as test_product_pages.mjs: its own static server, a made-up stand-in for the
 // product demos (they live in other repos), external hosts blocked.
 // Run: node tools/test_polish.mjs   (exit 1 on any failure)
@@ -29,7 +29,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const results = [];
 async function check(name, fn) {
-  try { await fn(); results.push([name, true]); console.log("PASS " + name); }
+  try { const note = await fn(); results.push([name, true]); console.log("PASS " + name + (note ? "\n     note: " + note : "")); }
   catch (e) { results.push([name, false]); console.log("FAIL " + name + "\n     " + e.message.replace(/https?:\S+/g, "").split("\n").join("\n     ")); }
 }
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -69,16 +69,99 @@ for (const width of WIDTHS) {
   });
 }
 
+// The hero background ("constellation"): hero-bg.js draws on a canvas (#fx) inside .topfx / #hero. FX_STATE runs in
+// the page and says what a visitor gets: which of those canvases can be seen, and how many of their pixels are painted.
+const FX_STATE = `(() => {
+  const seen = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : getComputedStyle(e).display !== "none"); };
+  const painted = cv => {
+    if (!cv.width || !cv.height) return 0;
+    const g = cv.getContext("2d"); if (!g) return -1; // not a 2D canvas: can't be read, counted as painted
+    const d = g.getImageData(0, 0, cv.width, cv.height).data; let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+    return n;
+  };
+  const cvs = [...new Set(document.querySelectorAll(".topfx canvas, #hero canvas, .fxpage canvas, canvas#fx"))];
+  return cvs.map(cv => ({ id: cv.id || "(no id)", seen: seen(cv), w: cv.width, h: cv.height, painted: painted(cv), display: getComputedStyle(cv).display }));
+})()`;
+
 // WEB-R3 (Chase, Dec 4): a soft fade behind the hero text, so the constellation sits behind it. A gradient, never a blur.
+// Changed on purpose for WEB-CX1 (Chase, Dec 4: "Remove constellation for now"): the fade exists to cover the
+// constellation, so it is required only while the constellation is on. When a constellation canvas can be seen on the
+// page, .topfx::after must paint the radial-gradient fade. When none can be seen, the fade may be there or not.
+// A backdrop-filter is never allowed, on or off.
 for (const file of ["index.html", "agents.html"]) for (const theme of THEMES) for (const width of WIDTHS) {
-  await check(`WEB-R3 ${file} ${theme} at ${width}: .topfx::after paints a radial-gradient fade, with no backdrop-filter`, async () => {
+  await check(`WEB-R3 ${file} ${theme} at ${width}: when the constellation is on, .topfx::after paints a radial-gradient fade; never a backdrop-filter`, async () => {
     const { ctx, page } = await open("/" + file, width, theme);
-    ok(await page.locator(".topfx").count() >= 1, "no .topfx block on the page");
-    const s = await page.$eval(".topfx", e => { const c = getComputedStyle(e, "::after"); return { content: c.content, bg: c.backgroundImage, bf: c.backdropFilter || c.webkitBackdropFilter || "none" }; });
-    ok(s.content !== "none" && s.content !== "normal", `.topfx::after is not drawn (content: ${s.content})`);
-    ok(s.bg.includes("radial-gradient"), `.topfx::after background-image is "${s.bg}", want a radial-gradient`);
-    ok(s.bf === "none", `.topfx::after has backdrop-filter ${s.bf}`);
+    await page.waitForTimeout(600);
+    const fxOn = (await page.evaluate(FX_STATE)).some(c => c.seen);
+    const has = await page.locator(".topfx").count() >= 1;
+    const s = has ? await page.$eval(".topfx", e => { const c = getComputedStyle(e, "::after"); return { content: c.content, bg: c.backgroundImage, bf: c.backdropFilter || c.webkitBackdropFilter || "none" }; }) : null;
+    if (s) ok(s.bf === "none", `.topfx::after has backdrop-filter ${s.bf}`);
+    if (fxOn) {
+      ok(has, "the constellation is on but there is no .topfx block on the page");
+      ok(s.content !== "none" && s.content !== "normal", `the constellation is on but .topfx::after is not drawn (content: ${s.content})`);
+      ok(s.bg.includes("radial-gradient"), `the constellation is on but .topfx::after background-image is "${s.bg}", want a radial-gradient`);
+    }
     await ctx.close();
+    return fxOn ? "constellation on: fade required and present" : "constellation off: fade not required";
+  });
+}
+
+// WEB-CX1 (Chase, Dec 4: "Remove constellation for now"): the hero background is off on the two pages that draw it,
+// phone and laptop, light and dark. Checked 1.5s after load: no constellation canvas can be seen, none has a painted
+// pixel, and nothing keeps asking for animation frames. The frame count is taken from 2.6s to 3.6s after load, once the
+// home page's one-time number count-up (0.9s to 2.1s) is over; an idle page asks for none, the constellation about 60.
+// Not covered: ?fx=<mode> in the address, reduced motion, a canvas that is not 2D (counted as painted).
+for (const file of ["index.html", "agents.html"]) for (const theme of THEMES) for (const width of WIDTHS) {
+  await check(`WEB-CX1 ${file} ${theme} at ${width}: no constellation canvas is visible or painted, and no animation loop is running`, async () => {
+    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 800 }, colorScheme: theme });
+    await ctx.route("**/*", r => (new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort()));
+    await ctx.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      window.__raf = [];
+      window.requestAnimationFrame = cb => { window.__raf.push(performance.now()); return raf(cb); };
+    });
+    const page = await ctx.newPage();
+    await page.goto(BASE + "/" + file + "?theme=" + theme, { waitUntil: "load" });
+    ok(await page.evaluate(() => document.documentElement.dataset.theme) === theme, `${file}: ${theme} theme not applied`);
+    await page.waitForTimeout(1500);
+    const cvs = await page.evaluate(FX_STATE);
+    await page.waitForTimeout(1100);
+    const from = await page.evaluate(() => performance.now());
+    await page.waitForTimeout(1000);
+    const frames = await page.evaluate(t => window.__raf.filter(x => x >= t).length, from);
+    const problems = [];
+    for (const c of cvs) {
+      if (c.seen) problems.push(`canvas#${c.id} is visible (${c.w}x${c.h}, display ${c.display}); it must be gone, display:none or zero-size`);
+      if (c.painted) problems.push(`canvas#${c.id} has ${c.painted < 0 ? "a non-2D context that cannot be read" : c.painted + " painted pixels"}; want none`);
+    }
+    if (frames > 2) problems.push(`the page asked for ${frames} animation frames in one idle second (2.6s to 3.6s after load); an animation loop is still running`);
+    ok(problems.length === 0, problems.join("\n"));
+    await ctx.close();
+  });
+}
+
+// WEB-CX1 guard: switching the constellation off changes nothing else a visitor reads. Passes before and after.
+for (const theme of THEMES) for (const width of WIDTHS) {
+  await check(`WEB-CX1 guard, ${theme} at ${width}: the home h1, both timeline items and the "Currently building" sentence are visible, and the agents h1 is visible; no sideways scroll`, async () => {
+    for (const file of ["index.html", "agents.html"]) {
+      const { ctx, page } = await open("/" + file, width, theme);
+      await page.waitForTimeout(1100);
+      const m = await page.evaluate(() => {
+        const seen = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
+        const h1 = [...document.querySelectorAll("h1")];
+        const items = [...document.querySelectorAll("#impact ol.jr > li")];
+        return { h1: h1.length, h1Seen: h1.length === 1 && seen(h1[0]) && h1[0].textContent.trim().length > 0, items: items.length, itemsSeen: items.filter(seen).length,
+          second: items[1] ? items[1].textContent.replace(/\s+/g, " ") : "", over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      ok(m.h1 === 1 && m.h1Seen, `${file}: the h1 is not visible (found ${m.h1})`);
+      ok(m.over === 0, `${file}: page scrolls sideways by ${m.over}px`);
+      if (file === "index.html") {
+        ok(m.items === 2 && m.itemsSeen === 2, `index.html: want 2 visible timeline items, found ${m.items} (${m.itemsSeen} visible)`);
+        ok(m.second.includes("Currently building: Building Blocks"), 'index.html: the second timeline item lost its "Currently building" sentence');
+      }
+      await ctx.close();
+    }
   });
 }
 
