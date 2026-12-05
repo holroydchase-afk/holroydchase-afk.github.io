@@ -555,10 +555,32 @@ def check_currently_building(failures):
         failures.append("index.html: the new sentence goes after \"Two products are built.\" and before \"See what I built\" (WEB-CB1)")
 
 
+def check_hero_fx_flag(failures):
+    """WEB-CX1 (Chase, Dec 4: "Remove constellation for now"): the hero background is switched off, not deleted.
+    tools/build.py carries one flag, HERO_FX, set to False and read by the build, and the hero-bg.js source is still in
+    the repo (in tools/build.py, a file under tools/ or assets/, or the two pages), so one flag brings it back.
+    What a visitor sees with it off is checked in the browser (tools/test_polish.mjs, WEB-CX1)."""
+    build = (ROOT / "tools/build.py").read_text()
+    sets = re.findall(r"^HERO_FX\s*=\s*(.+?)\s*(?:#.*)?$", build, flags=re.M)
+    if len(sets) != 1:
+        failures.append(f"tools/build.py: needs exactly one top-level HERO_FX flag for the hero background, found {len(sets)} (WEB-CX1)")
+    elif sets[0] != "False":
+        failures.append(f"tools/build.py: HERO_FX is {sets[0]}; the constellation is off for now, so it must be False (WEB-CX1)")
+    if len(re.findall(r"\bHERO_FX\b", build)) < 2:
+        failures.append("tools/build.py: nothing reads HERO_FX; the build must use it to switch the hero background on and off (WEB-CX1)")
+    # The script itself: its header comment, the star seeding and the animation loop.
+    marks = ("hero-bg.js: switchable hero background", "requestAnimationFrame(loop)", "stars")
+    homes = [ROOT / "tools/build.py", ROOT / "index.html", ROOT / "agents.html"]
+    homes += sorted(f for d in ("tools", "assets") for f in (ROOT / d).rglob("*") if f.is_file() and f.suffix in (".js", ".py", ".html", ".txt"))
+    this = pathlib.Path(__file__).resolve()
+    if not any(all(m in f.read_text(errors="replace") for m in marks) for f in homes if f.resolve() != this):
+        failures.append("the hero-bg.js source (the constellation script) is no longer in the repo; keep it so HERO_FX can bring it back (WEB-CX1)")
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
           check_home, check_currently_building, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
-          check_building_pills, check_headings_and_skip_link]
+          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag]
 
 
 def main():
