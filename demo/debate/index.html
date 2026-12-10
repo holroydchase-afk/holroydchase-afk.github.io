@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debate</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root { --ink:#14181f; --muted:#4a5565; --line:#cfd6e0; --accent:#0b7a4b; --bg:#fff; --card:#f4f6f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:17px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:var(--bg); max-width:720px; margin-inline:auto; overflow-wrap:anywhere; }
+  h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:19px; margin:20px 0 8px; }
+  .note { color:var(--muted); font-size:15px; margin:0 0 12px; }
+  label.field { display:block; font-weight:600; margin:12px 0 4px; }
+  input[type=password], input[type=number], textarea { width:100%; min-height:48px; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:10px; }
+  textarea { min-height:110px; }
+  button { min-height:48px; padding:0 18px; font:inherit; font-weight:600; border-radius:10px; border:1px solid var(--ink); background:#fff; color:var(--ink); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; width:100%; margin-top:14px; }
+  button:disabled { opacity:.55; }
+  .panel { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .row { display:grid; grid-template-columns:1fr repeat(3, 72px); align-items:center; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; background:var(--card); font-weight:600; font-size:14px; }
+  .row > * { padding:4px 8px; }
+  .row .name small { display:block; color:var(--muted); font-weight:400; }
+  .row label.pick { display:flex; align-items:center; justify-content:center; min-height:48px; min-width:48px; }
+  .row input { width:24px; height:24px; accent-color:var(--accent); }
+  .turn, .concl, .intake { background:var(--card); border-radius:12px; padding:12px 14px; margin:10px 0; border-left:5px solid var(--line); }
+  .turn.answer { border-left-color:#3b6fd8; } .turn.rebuttal { border-left-color:#c2410c; } .turn.moderator, .concl { border-left-color:var(--accent); }
+  .turn h3, .concl h3, .intake h3 { margin:0 0 6px; font-size:16px; } .turn .meta { color:var(--muted); font-size:14px; }
+  .turn p, .concl p, .intake p { margin:0; white-space:pre-wrap; } .err { color:#a11; font-weight:600; }
+  #status { min-height:1.4em; margin:12px 0 0; font-weight:600; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+</style>
+</head>
+<body>
+<h1>Debate</h1>
+<p class="note">One question, several models. They answer, others rebut, a moderator concludes. An experiment: one question at a time, interim, not a ranking.</p>
+
+<label class="field" for="key">OpenRouter key</label>
+<input id="key" type="password" autocomplete="off" placeholder="Stays in this tab's memory. Sent only to openrouter.ai.">
+
+<label class="field" for="question">Your question</label>
+<textarea id="question" placeholder="Ask anything. Do not paste keys or passwords."></textarea>
+
+<h2>Who takes part</h2>
+<div class="panel" id="panel" role="group" aria-label="Choose the panel"></div>
+
+<label class="field" for="cap">Spend cap for this question (USD, at most 15)</label>
+<input id="cap" type="number" inputmode="decimal" min="0.01" max="15" step="0.01" value="0.50">
+<p class="note" id="estimate"></p>
+
+<button class="primary" id="ask">Ask</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="turns"></div>
+<div id="conclusion"></div>
+<div id="intakes"></div>
+<div class="actions" id="actions" hidden><button id="download">Download record</button></div>
+
+<script type="module">
+// Debate chat model catalog (docs/product/SPEC-DEBATE-CHAT.md). Every model is reached through OpenRouter, so the list is swappable.
+// Prices are per million tokens, read from OpenRouter's public models list https://openrouter.ai/api/v1/models
+// (pricing.prompt and pricing.completion per token), 2026-12-10. Not independently verified.
+const SRC = "OpenRouter public models list, read 2026-12-10";
+const AS_OF = "2026-12-10";
+const row = (label, family, input_per_mtok, output_per_mtok) => ({ label, family, input_per_mtok, output_per_mtok, source: SRC, as_of: AS_OF });
+
+const CATALOG = {
+  "anthropic/claude-sonnet-5.5": row("Claude Sonnet 5.5", "claude", 2, 10),
+  "anthropic/claude-opus-5.5": row("Claude Opus 5.5", "claude", 4, 20),
+  "anthropic/claude-haiku-5.5": row("Claude Haiku 5.5", "claude", 0.1, 0.5),
+  "google/gemini-4-hydrogen": row("Gemini 4 Hydrogen", "gemini", 1.5, 7.5),
+  "google/gemini-4-neon": row("Gemini 4 Neon", "gemini", 3, 15),
+  "x-ai/grok-4.7": row("Grok 4.7", "grok", 2, 6),
+  "qwen/qwen3.6-27b": row("Qwen 3.6 27B", "qwen", 0.249, 2.43),
+  "openai/gpt-5.3-codex": row("GPT-5.3 Codex", "openai", 1.75, 14),
+  "openai/gpt-5.4-mini": row("GPT-5.4 mini", "openai", 0.75, 4.5),
+};
+
+const DEFAULT_PANEL = {
+  answerers: ["google/gemini-4-hydrogen", "x-ai/grok-4.7"],
+  rebutters: ["anthropic/claude-sonnet-5.5"],
+  moderator: "anthropic/claude-sonnet-5.5",
+};
+
+function modelInfo(id) {
+  const m = CATALOG[id];
+  if (!m) throw new Error(`unknown model ${id}`);
+  return m;
+}
+
+// Debate engine (docs/product/SPEC-DEBATE-CHAT.md). Pure and browser-safe: no Node imports, no files, no process. Models answer, others
+// rebut, a moderator concludes and drafts intake issues. Calls OpenRouter only; the key is passed in, sent as a header, never written.
+// Spend is checked against a worst case BEFORE every call. Results are interim, one question, and not a model ranking.
+
+
+const API = "https://openrouter.ai/api/v1/chat/completions";
+const MAX_RUN_USD = 15;
+const DEFAULT_RUN_USD = 1;
+const TOTAL_CAP_USD = 10;
+// Some models reason first and reject "reasoning disabled", so reasoning tokens share this budget; keep it roomy.
+const MAX_TOKENS = { answer: 2500, rebuttal: 2500, moderator: 3500 };
+const NOTE = "One question, interim, not a ranking.";
+const SECRET_REASON = "That looks like a key or password. Remove it and send again.";
+const SECRETS = [/sk-[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bbearer\s+[A-Za-z0-9._~+/-]{20,}/i, /\b(?:password|passwd|secret|api[_ -]?key)\s*[:=]\s*\S{6,}/i];
+
+const scanSecret = (text) => {
+  const t = String(text ?? "");
+  return [t, t.replace(/\s+/g, " ")].some((s) => SECRETS.some((re) => re.test(s)));
+};
+
+function planTurns({ answerers = [], rebutters = [], moderator }) {
+  const roles = [...answerers.map((m) => ["answer", m]), ...rebutters.map((m) => ["rebuttal", m]), ["moderator", moderator]];
+  return roles.map(([role, model], i) => { modelInfo(model); return { n: i + 1, role, model }; });
+}
+
+const transcript = (prior) => prior.filter((t) => t.text).map((t) => `[${t.role} by ${t.model}]\n${t.text}`).join("\n\n");
+
+function buildPrompt({ role, question, prior = [] }) {
+  const q = `Question:\n${question}`;
+  if (role === "answer") return `You are one model in a multi-model debate. ${q}\n\nAnswer directly in under 150 words. Say what you are unsure of.`;
+  if (role === "rebuttal") return `You are a rebutter in a multi-model debate. ${q}\n\nAnswers and rebuttals so far:\n${transcript(prior)}\n\nPick one specific claim from another model, say why it is wrong, weak or missing evidence, and give your better claim. Under 150 words. If nothing is wrong, say what you would add.`;
+  return `You are the moderator of a multi-model debate. ${q}\n\nFull transcript:\n${transcript(prior)}\n\nWrite a conclusion under 250 words: what the models agree on, what is disputed, what you would do next. Do not invent facts none of them gave. Then end with one JSON object, no other text after it, of up to 5 follow-up work items: {"intakes":[{"title":"short title","body":"what to do and why"}]}. Use {"intakes":[]} if there is nothing to do.`;
+}
+
+function worstCaseUsd(prompt, maxTokens, model) {
+  const m = modelInfo(model);
+  const inTok = Math.ceil(new TextEncoder().encode(prompt).length / 3);
+  return (inTok * m.input_per_mtok + maxTokens * m.output_per_mtok) / 1e6;
+}
+const costOf = (model, u) => { const m = modelInfo(model); return (u.input * m.input_per_mtok + u.output * m.output_per_mtok) / 1e6; };
+
+function findJson(text) {
+  const fence = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
+  const cands = fence ? [fence[1]] : [];
+  const at = text.indexOf('{"intakes"');
+  if (at >= 0) {
+    let depth = 0;
+    for (let i = at; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}" && --depth === 0) { cands.push(text.slice(at, i + 1)); break; }
+    }
+  }
+  return cands;
+}
+
+function parseIntakes(text) {
+  for (const c of findJson(String(text ?? ""))) {
+    try {
+      const list = JSON.parse(c).intakes;
+      if (!Array.isArray(list)) continue;
+      const intakes = list.filter((x) => x && typeof x.title === "string" && x.title.trim() && typeof x.body === "string" && x.body.trim())
+        .slice(0, 5).map((x) => ({ title: x.title.trim().slice(0, 120), body: x.body.trim().slice(0, 2000) }));
+      if (intakes.length) return { intakes, note: null };
+    } catch { /* try the next candidate */ }
+  }
+  return { intakes: [], note: "No intake drafts found in the moderator reply." };
+}
+
+const stripIntakes = (text) => text.replace(/```(?:json)?\s*\{[\s\S]*?"intakes"[\s\S]*?```/, "").replace(/\{"intakes"[\s\S]*$/, "").trim();
+
+async function callModel({ model, prompt, role, key, fetchImpl }) {
+  let res;
+  try {
+    res = await fetchImpl(API, { method: "POST", headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: MAX_TOKENS[role], messages: [{ role: "user", content: prompt }] }) });
+  } catch { return { error: "request failed (network)", usage: { input: 0, output: 0 } }; }
+  if (!res.ok) {
+    let why = "";
+    try { why = String((await res.json())?.error?.message ?? "").replaceAll(key, "[key]").slice(0, 200); } catch { /* no body */ }
+    return { error: `OpenRouter returned HTTP ${res.status}${why ? `: ${why}` : ""}`, usage: { input: 0, output: 0 } };
+  }
+  let body;
+  try { body = await res.json(); } catch { return { error: "reply was not JSON", usage: { input: 0, output: 0 } }; }
+  const choice = body.choices?.[0];
+  const usage = { input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 };
+  const text = choice?.message?.content;
+  if (typeof text !== "string" || !text.trim()) return { error: "model reply had no text", usage };
+  if (choice?.finish_reason === "length") return { error: "model reply was truncated at the output cap", usage };
+  return { text, usage };
+}
+
+const STATE_OF = { answer: "answering", rebuttal: "rebutting", moderator: "moderating" };
+
+async function runDebate({ question, answerers = [], rebutters = [], moderator, key, fetchImpl = globalThis.fetch, capUsd = DEFAULT_RUN_USD,
+  spentUsd = 0, totalCapUsd = TOTAL_CAP_USD, onSpend = () => {}, onState = () => {}, onTurn = () => {}, id, date }) {
+  if (capUsd > MAX_RUN_USD) throw new Error(`cap ${capUsd} USD is over the per-run cap of ${MAX_RUN_USD}`);
+  const plan = planTurns({ answerers, rebutters, moderator });
+  const runId = id ?? `${date ?? "undated"}-debate-${Math.random().toString(36).slice(2, 8)}`;
+  const rec = { schema: "debate-run/1", id: runId, date: date ?? null, question: "", panel: { answerers, rebutters, moderator }, turns: [], conclusion: null,
+    conclusion_model: null, intakes: [], intake_note: null, total_usd: 0, cap_usd: capUsd, stopped: null, state: "done", reason: null, note: NOTE,
+    prices_as_of: [...new Set(plan.map((t) => modelInfo(t.model).as_of))].sort().join(",") };
+  const refuse = (reason) => { rec.state = "no"; rec.reason = reason; onState("no"); return rec; };
+  if (typeof question !== "string" || !question.trim()) return refuse("Tell me a question first.");
+  if (scanSecret(question)) { rec.question = "(hidden)"; return refuse(SECRET_REASON); }
+  rec.question = question.trim();
+  const prior = [];
+  let last = null;
+  for (const t of plan) {
+    const prompt = buildPrompt({ role: t.role, question: rec.question, prior });
+    const worst = worstCaseUsd(prompt, MAX_TOKENS[t.role], t.model);
+    if (rec.total_usd + worst > capUsd || spentUsd + rec.total_usd + worst > totalCapUsd) { rec.stopped = "cap"; break; }
+    if (STATE_OF[t.role] !== last) { last = STATE_OF[t.role]; onState(last); }
+    const started = Date.now();
+    const r = await callModel({ model: t.model, prompt, role: t.role, key, fetchImpl });
+    const cost = costOf(t.model, r.usage);
+    rec.total_usd += cost;
+    const turn = { n: t.n, role: t.role, model: t.model, text: r.text ?? null, error: r.error ?? null, usage: r.usage, cost_usd: cost, latency_ms: Date.now() - started };
+    rec.turns.push(turn);
+    if (cost > 0) onSpend({ date: date ?? null, run_id: runId, model: t.model, usd: cost, total_usd: spentUsd + rec.total_usd });
+    onTurn(turn);
+    if (r.text) prior.push({ role: t.role, model: t.model, text: r.text });
+  }
+  const mod = rec.turns.find((t) => t.role === "moderator" && t.text);
+  if (mod) {
+    const parsed = parseIntakes(mod.text);
+    rec.conclusion = stripIntakes(mod.text) || mod.text;
+    rec.conclusion_model = mod.model;
+    rec.intakes = parsed.intakes;
+    rec.intake_note = parsed.note;
+  }
+  rec.state = rec.stopped || rec.turns.some((t) => t.error) || !rec.conclusion ? "partial" : "done";
+  onState(rec.state);
+  return rec;
+}
+
+function validateRecord(r) {
+  const e = [];
+  if (!r || r.schema !== "debate-run/1") e.push("schema must be debate-run/1");
+  if (!r || typeof r.id !== "string") e.push("id missing");
+  if (!r || typeof r.question !== "string") e.push("question missing");
+  if (!r || !["done", "partial", "no"].includes(r.state)) e.push("state must be done, partial or no");
+  if (!r || !Array.isArray(r.turns)) e.push("turns must be a list");
+  else r.turns.forEach((t, i) => {
+    if (!["answer", "rebuttal", "moderator"].includes(t?.role)) e.push(`turn ${i} role`);
+    if (typeof t?.model !== "string") e.push(`turn ${i} model`);
+    if (typeof t?.cost_usd !== "number") e.push(`turn ${i} cost_usd`);
+    if (!t?.text && !t?.error) e.push(`turn ${i} has neither text nor error`);
+  });
+  if (!r || typeof r.total_usd !== "number") e.push("total_usd missing");
+  return e;
+}
+
+function createDebateRunner({ io }) {
+  const runs = new Map();
+  let n = 0;
+  return {
+    async submit(draft, { onState = () => {}, capUsd } = {}) {
+      const id = `${io.now?.() ?? "undated"}-debate-${++n}`;
+      const entry = { state: "queued", record: null };
+      runs.set(id, entry);
+      const set = (s) => { if (entry.state !== s) { entry.state = s; onState(s); } };
+      onState("queued");
+      entry.record = await runDebate({ ...draft, id, date: io.now?.() ?? null, key: io.key, fetchImpl: io.fetchImpl, capUsd: capUsd ?? io.capUsd ?? DEFAULT_RUN_USD,
+        spentUsd: io.spentUsd ?? 0, onSpend: io.onSpend, onState: set });
+      set(entry.record.state);
+      return id;
+    },
+    status: (id) => runs.get(id)?.state ?? "unknown",
+    record: (id) => runs.get(id)?.record ?? null,
+    result(id) {
+      const rec = runs.get(id)?.record;
+      if (!rec) return null;
+      if (rec.state === "no") return { state: "no", reason: rec.reason, disclaimer: NOTE };
+      return { state: rec.state, conclusion: rec.conclusion, intakes: rec.intakes, intake_note: rec.intake_note, total_usd: rec.total_usd,
+        failed_turns: rec.turns.filter((t) => t.error).map((t) => ({ n: t.n, model: t.model, error: t.error })),
+        stopped: rec.stopped,
+        assumed: ["One answer round, one rebuttal round, then the moderator", `Spend capped at $${rec.cap_usd} for this run`, `Prices from OpenRouter's list as of ${rec.prices_as_of}`],
+        disclaimer: NOTE };
+    },
+  };
+}
+
+const $ = (id) => document.getElementById(id);
+const roleOf = {};
+let session = 0, lastRecord = null;
+const spendLines = [];
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function buildPanel() {
+  const panel = $("panel");
+  const head = el("div", "row");
+  head.append(el("div", "name", "Model"), el("div", "", "Answer"), el("div", "", "Rebut"), el("div", "", "Judge"));
+  panel.append(head);
+  for (const [id, m] of Object.entries(CATALOG)) {
+    const row = el("div", "row");
+    const name = el("div", "name", m.label); name.append(el("small", "", `${m.family}, $${m.input_per_mtok} in / $${m.output_per_mtok} out per M tokens`));
+    row.append(name);
+    for (const [kind, type] of [["answer", "checkbox"], ["rebut", "checkbox"], ["moderate", "radio"]]) {
+      const lab = el("label", "pick"); lab.dataset.model = id; lab.dataset.kind = kind;
+      const inp = document.createElement("input"); inp.type = type; inp.value = id; inp.name = kind === "moderate" ? "moderator" : `${kind}-${id}`;
+      inp.setAttribute("aria-label", `${m.label}: ${kind}`);
+      inp.checked = kind === "answer" ? DEFAULT_PANEL.answerers.includes(id) : kind === "rebut" ? DEFAULT_PANEL.rebutters.includes(id) : DEFAULT_PANEL.moderator === id;
+      inp.addEventListener("change", estimate);
+      lab.append(inp); row.append(lab);
+    }
+    panel.append(row);
+  }
+}
+function readPanel() {
+  const pick = (kind) => [...document.querySelectorAll(`label.pick[data-kind="${kind}"] input:checked`)].map((i) => i.value);
+  return { answerers: pick("answer"), rebutters: pick("rebut"), moderator: pick("moderate")[0] };
+}
+function estimate() {
+  const p = readPanel(), q = $("question").value || "x";
+  try {
+    const turns = planTurns(p);
+    const worst = turns.reduce((a, t) => a + worstCaseUsd(buildPrompt({ role: t.role, question: q, prior: [] }), MAX_TOKENS[t.role], t.model), 0);
+    $("estimate").textContent = `${turns.length} turns planned. Rough upper bound before the answers get longer: about $${worst.toFixed(3)}.`;
+  } catch { $("estimate").textContent = "Pick a moderator to see the plan."; }
+}
+
+const STATE_WORDS = { queued: "Queued", answering: "Models are answering...", rebutting: "Models are rebutting...", moderating: "The moderator is concluding...", done: "Done.", partial: "Finished with problems. See below.", no: "Not sent." };
+
+function addTurn(t) {
+  const box = el("div", `turn ${t.role}`);
+  box.append(el("h3", "", `${CATALOG[t.model]?.label ?? t.model}: ${t.role}`));
+  box.append(el("p", t.error ? "err" : "", t.error ?? (t.role === "moderator" ? stripIntakes(t.text) : t.text)));
+  box.append(el("div", "meta", `$${t.cost_usd.toFixed(4)}, ${t.usage.input} in / ${t.usage.output} out, ${(t.latency_ms / 1000).toFixed(1)}s`));
+  $("turns").append(box);
+}
+
+function showResult(card, rec) {
+  $("conclusion").replaceChildren(); $("intakes").replaceChildren();
+  if (card.state === "no") { $("conclusion").append(Object.assign(el("div", "concl"), {})); $("conclusion").lastChild.append(el("h3", "", "Not sent"), el("p", "", card.reason)); return; }
+  if (card.conclusion) { const c = el("div", "concl"); c.append(el("h3", "", `Conclusion (${CATALOG[rec.conclusion_model]?.label ?? rec.conclusion_model})`), el("p", "", card.conclusion)); $("conclusion").append(c); }
+  const info = el("div", "concl");
+  info.append(el("h3", "", `Total so far: $${card.total_usd.toFixed(4)}`));
+  const bits = [...card.assumed.map((a) => `I assumed: ${a}.`), ...card.failed_turns.map((f) => `Turn ${f.n} failed (${f.model}): ${f.error}`), card.stopped ? "Stopped at the spend cap." : "", card.disclaimer].filter(Boolean);
+  info.append(el("p", "", bits.join("\n"))); $("conclusion").append(info);
+  for (const it of card.intakes) {
+    const box = el("div", "intake"); box.append(el("h3", "", it.title), el("p", "", it.body));
+    const btn = el("button", "", "Copy"); btn.addEventListener("click", () => navigator.clipboard?.writeText(`${it.title}\n\n${it.body}`));
+    box.append(btn); $("intakes").append(box);
+  }
+  if (!card.intakes.length && card.intake_note) $("intakes").append(el("p", "note", card.intake_note));
+}
+
+$("ask").addEventListener("click", async () => {
+  const key = $("key").value.trim();
+  if (!key) { $("status").textContent = "Paste your OpenRouter key first."; return; }
+  const cap = Math.min(Number($("cap").value) || 0.5, MAX_RUN_USD);
+  $("ask").disabled = true; $("turns").replaceChildren(); $("conclusion").replaceChildren(); $("intakes").replaceChildren(); $("actions").hidden = true;
+  const runner = createDebateRunner({ io: { fetchImpl: (...a) => fetch(...a), key, now: () => new Date().toISOString().slice(0, 10), capUsd: cap, spentUsd: session,
+    onSpend: (s) => { spendLines.push(s); } } });
+  try {
+    const id = await runner.submit({ question: $("question").value, ...readPanel() }, { onState: (s) => { $("status").textContent = STATE_WORDS[s] ?? s; } });
+    const card = runner.result(id);
+    const rec = runner.record(id);
+    lastRecord = rec;
+    for (const t of rec.turns) addTurn(t);
+    session += rec.total_usd;
+    showResult(card, rec);
+    $("actions").hidden = false;
+  } catch (e) { $("status").textContent = `Could not run: ${e.message}`; }
+  $("ask").disabled = false;
+});
+
+$("download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ record: lastRecord, spend_lines: spendLines }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${lastRecord.id}.json`; a.click();
+});
+$("question").addEventListener("input", estimate);
+buildPanel(); estimate();
+</script>
+</body>
+</html>

@@ -577,10 +577,29 @@ def check_hero_fx_flag(failures):
         failures.append("the hero-bg.js source (the constellation script) is no longer in the repo; keep it so HERO_FX can bring it back (WEB-CX1)")
 
 
+def check_debate_unlisted(failures):
+    """The debate chat page (Chase, Dec 10) is unlisted: noindex, no key, no outside scripts, not in the sitemap, linked from no page."""
+    page = ROOT / "demo" / "debate" / "index.html"
+    if not page.exists():
+        return
+    html = page.read_text()
+    if '<meta name="robots" content="noindex,nofollow">' not in html:
+        failures.append("demo/debate/index.html: must carry noindex,nofollow")
+    if re.search(r"<script[^>]+src=", html) or re.search(r"<link[^>]+rel=.stylesheet", html):
+        failures.append("demo/debate/index.html: must load nothing from outside (one file)")
+    if re.search(r"sk-or-|Bearer [A-Za-z0-9]{20,}", html):
+        failures.append("demo/debate/index.html: looks like it holds a key")
+    if "debate" in (ROOT / "sitemap.xml").read_text():
+        failures.append("sitemap.xml: the debate page must not be listed")
+    for other in list(ROOT.glob("*.html")) + list((ROOT / "try").glob("*.html")):
+        if "demo/debate" in other.read_text():
+            failures.append(f"{other.name}: must not link to the unlisted debate page")
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
           check_home, check_currently_building, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
-          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag]
+          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag, check_debate_unlisted]
 
 
 def main():
