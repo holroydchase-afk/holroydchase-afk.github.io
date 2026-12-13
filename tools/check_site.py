@@ -578,22 +578,23 @@ def check_hero_fx_flag(failures):
 
 
 def check_debate_unlisted(failures):
-    """The debate chat page (Chase, Dec 10) is unlisted: noindex, no key, no outside scripts, not in the sitemap, linked from no page."""
-    page = ROOT / "demo" / "debate" / "index.html"
-    if not page.exists():
-        return
-    html = page.read_text()
-    if '<meta name="robots" content="noindex,nofollow">' not in html:
-        failures.append("demo/debate/index.html: must carry noindex,nofollow")
-    if re.search(r"<script[^>]+src=", html) or re.search(r"<link[^>]+rel=.stylesheet", html):
-        failures.append("demo/debate/index.html: must load nothing from outside (one file)")
-    if re.search(r"sk-or-|Bearer [A-Za-z0-9]{20,}", html):
-        failures.append("demo/debate/index.html: looks like it holds a key")
-    if "debate" in (ROOT / "sitemap.xml").read_text():
-        failures.append("sitemap.xml: the debate page must not be listed")
-    for other in list(ROOT.glob("*.html")) + list((ROOT / "try").glob("*.html")):
-        if "demo/debate" in other.read_text():
-            failures.append(f"{other.name}: must not link to the unlisted debate page")
+    """The debate chat and team channel pages (Chase, Dec 10 and 12) are unlisted: noindex, no key, no outside scripts, not in the sitemap, linked from no page."""
+    for name in ("debate", "channel"):
+        page = ROOT / "demo" / name / "index.html"
+        if not page.exists():
+            continue
+        html = page.read_text()
+        if '<meta name="robots" content="noindex,nofollow">' not in html:
+            failures.append(f"demo/{name}/index.html: must carry noindex,nofollow")
+        if re.search(r"<script[^>]+src=", html) or re.search(r"<link[^>]+rel=.stylesheet", html):
+            failures.append(f"demo/{name}/index.html: must load nothing from outside (one file)")
+        if re.search(r"sk-or-|Bearer [A-Za-z0-9]{20,}", html):
+            failures.append(f"demo/{name}/index.html: looks like it holds a key")
+        if name in (ROOT / "sitemap.xml").read_text():
+            failures.append(f"sitemap.xml: the {name} page must not be listed")
+        for other in list(ROOT.glob("*.html")) + list((ROOT / "try").glob("*.html")):
+            if f"demo/{name}" in other.read_text():
+                failures.append(f"{other.name}: must not link to the unlisted {name} page")
 
 
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,

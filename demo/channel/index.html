@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team channel</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root { --me:#0a84ff; --bub:#e9e9eb; --muted:#6b7280; --line:#e5e7eb; --ink:#111; --err:#a11; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin:0; font:17px/1.35 -apple-system, system-ui, "Segoe UI", sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; max-width:560px; margin-inline:auto; overflow-wrap:anywhere; }
+  header { padding:10px 12px 8px; border-bottom:1px solid var(--line); background:#f9f9f9; text-align:center; }
+  .stack { display:flex; justify-content:center; } .stack .av { margin-left:-8px; border:2px solid #f9f9f9; width:32px; height:32px; font-size:12px; } .stack .av:first-child { margin-left:0; }
+  header b { display:block; font-size:14px; margin-top:2px; } header small { color:var(--muted); font-size:13px; }
+  .keyrow { display:flex; gap:8px; margin-top:8px; } .keyrow input { flex:1; min-height:44px; padding:8px 12px; border:1px solid #c7c7cc; border-radius:12px; font:inherit; }
+  button { font:inherit; white-space:nowrap; min-height:44px; min-width:44px; border:1px solid #c7c7cc; background:#fff; border-radius:12px; padding:0 12px; color:var(--ink); }
+  #status { min-height:1.3em; font-size:13px; color:var(--muted); margin:6px 0 0; }
+  main, .list { flex:1; overflow:auto; padding:10px 10px 4px; }
+  .av { width:32px; height:32px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex:none; }
+  .row { display:flex; gap:8px; margin:2px 0; align-items:flex-end; } .row.me { justify-content:flex-end; } .row.first { margin-top:10px; }
+  .col { max-width:78%; position:relative; } .spacer { width:32px; flex:none; }
+  .name { font-size:12px; color:var(--muted); margin:0 0 2px 12px; }
+  .b { background:var(--bub); border-radius:18px; padding:9px 13px; white-space:pre-wrap; position:relative; cursor:default; user-select:none; -webkit-user-select:none; }
+  .me .b { background:var(--me); color:#fff; } .b.tail { border-bottom-left-radius:4px; } .me .b.tail { border-bottom-left-radius:18px; border-bottom-right-radius:4px; }
+  .b.err { background:#fde8e8; color:var(--err); } .b:focus-visible { outline:3px solid #0a84ff55; }
+  .reply { font-size:13px; color:var(--muted); border-left:3px solid #c7c7cc; margin:0 0 4px 12px; padding-left:8px; }
+  .ai { font-size:10px; font-weight:700; color:var(--muted); border:1px solid #c7c7cc; border-radius:6px; padding:0 4px; margin-left:4px; vertical-align:1px; }
+  .tapback { position:absolute; top:-12px; right:-6px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:1px 6px; font-size:14px; box-shadow:0 1px 3px #0002; }
+  .me .tapback { left:-6px; right:auto; }
+  .chip { margin:2px 0 0 12px; min-height:44px; background:none; border:0; color:var(--me); font-weight:600; font-size:14px; text-align:left; }
+  .sys { text-align:center; color:var(--muted); font-size:12px; margin:10px 0; } .delivered { text-align:right; font-size:12px; color:var(--muted); margin:2px 6px 0 0; }
+  .typing .b { display:inline-flex; gap:4px; padding:12px 14px; } .typing span { width:7px; height:7px; border-radius:50%; background:#9a9aa0; animation:p 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay:.2s } .typing span:nth-child(3) { animation-delay:.4s } @keyframes p { 50% { opacity:.3 } }
+  .composer { border-top:1px solid var(--line); padding:6px 10px calc(8px + env(safe-area-inset-bottom)); background:#f9f9f9; }
+  .mentions { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; } .mentions button { min-height:44px; border-radius:22px; white-space:nowrap; }
+  .composer form { display:flex; gap:8px; } .composer input { flex:1; min-height:44px; border:1px solid #c7c7cc; border-radius:22px; padding:8px 14px; font:inherit; background:#fff; }
+  .send { width:44px; border-radius:50%; background:var(--me); border-color:var(--me); color:#fff; font-weight:700; padding:0; } .send:disabled { opacity:.45; }
+  #thread { position:fixed; inset:0; background:#fff; display:flex; flex-direction:column; max-width:560px; margin-inline:auto; z-index:5; } #thread[hidden] { display:none; }
+  #thread header { display:flex; align-items:center; justify-content:space-between; } #tapbar { position:fixed; z-index:9; display:flex; gap:2px; background:#fff; border:1px solid var(--line); border-radius:26px; padding:4px; box-shadow:0 4px 14px #0003; } #tapbar[hidden] { display:none; }
+  #tapbar button { border:0; border-radius:22px; min-width:44px; font-size:18px; } #tapbar button.on { background:#e5f1ff; }
+</style>
+</head>
+<body>
+<header>
+  <div class="stack" id="stack" aria-hidden="true"></div>
+  <b>Team</b><small id="sub"></small>
+  <div class="keyrow"><input id="key" type="password" autocomplete="off" aria-label="OpenRouter key" placeholder="OpenRouter key (stays in this tab, sent only to openrouter.ai)"><button id="save" type="button" hidden>Save</button></div>
+  <p id="status" role="status" aria-live="polite"></p>
+</header>
+<main id="feed" aria-label="Conversation"></main>
+<div id="composer-slot"></div>
+<section id="thread" hidden aria-label="Thread"><header><button id="back" type="button">Done</button><b id="thread-title">Thread</b><span style="width:44px"></span></header><div class="list" id="thread-list"></div><div id="thread-composer"></div></section>
+<div id="tapbar" role="toolbar" aria-label="Tapbacks" hidden></div>
+
+<script type="module">
+// Debate chat model catalog (docs/product/SPEC-DEBATE-CHAT.md). Every model is reached through OpenRouter, so the list is swappable.
+// Prices are per million tokens, read from OpenRouter's public models list https://openrouter.ai/api/v1/models
+// (pricing.prompt and pricing.completion per token), 2026-12-10. Not independently verified.
+const SRC = "OpenRouter public models list, read 2026-12-10";
+const AS_OF = "2026-12-10";
+const row = (label, family, input_per_mtok, output_per_mtok) => ({ label, family, input_per_mtok, output_per_mtok, source: SRC, as_of: AS_OF });
+
+const CATALOG = {
+  "anthropic/claude-sonnet-5.5": row("Claude Sonnet 5.5", "claude", 2, 10),
+  "anthropic/claude-opus-5.5": row("Claude Opus 5.5", "claude", 4, 20),
+  "anthropic/claude-haiku-5.5": row("Claude Haiku 5.5", "claude", 0.1, 0.5),
+  "google/gemini-4-hydrogen": row("Gemini 4 Hydrogen", "gemini", 1.5, 7.5),
+  "google/gemini-4-neon": row("Gemini 4 Neon", "gemini", 3, 15),
+  "x-ai/grok-4.7": row("Grok 4.7", "grok", 2, 6),
+  "qwen/qwen3.6-27b": row("Qwen 3.6 27B", "qwen", 0.249, 2.43),
+  "openai/gpt-5.3-codex": row("GPT-5.3 Codex", "openai", 1.75, 14),
+  "openai/gpt-5.4-mini": row("GPT-5.4 mini", "openai", 0.75, 4.5),
+};
+
+const DEFAULT_PANEL = {
+  answerers: ["google/gemini-4-hydrogen", "x-ai/grok-4.7"],
+  rebutters: ["anthropic/claude-sonnet-5.5"],
+  moderator: "anthropic/claude-sonnet-5.5",
+};
+
+function modelInfo(id) {
+  const m = CATALOG[id];
+  if (!m) throw new Error(`unknown model ${id}`);
+  return m;
+}
+
+const connectionCodes = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
+const connectionFailed = error => [error, error?.cause, ...(error?.errors ?? [])].some(item => connectionCodes.has(item?.code));
+
+async function attempt(transport, request) {
+  const controller = new AbortController();
+  let timer;
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => {
+      resolve({ failure: "transport timeout", retryable: false });
+      controller.abort();
+    }, request.timeout_ms);
+  });
+  const call = Promise.resolve().then(() => transport({ ...request, signal: controller.signal })).then(
+    response => ({ response }),
+    error => ({ failure: "transport error", retryable: connectionFailed(error) }),
+  );
+  try { return await Promise.race([call, deadline]); }
+  finally { clearTimeout(timer); }
+}
+
+async function requestModel(request, { transport, sleep, random = Math.random, onRetry }) {
+  for (let index = 0; ; index++) {
+    const result = await attempt(transport, request);
+    const status = result.response?.status;
+    const retryable = result.retryable || status === 429 || (status >= 500 && status < 600);
+    if (!retryable || index >= 2) return result;
+    onRetry(status);
+    await sleep(Math.round(500 * 2 ** index * (0.5 + random())));
+  }
+}
+
+async function fetchModelJson(request, fetchImpl = globalThis.fetch) {
+  const response = await fetchImpl(request.url, {
+    method: request.method, headers: request.headers, body: JSON.stringify(request.body),
+    redirect: "error", signal: request.signal ?? AbortSignal.timeout(request.timeout_ms),
+  });
+  let body = null;
+  try { body = await response.json(); } catch { /* malformed or incomplete response */ }
+  return { status: response.status, body };
+}
+
+// Debate engine (docs/product/SPEC-DEBATE-CHAT.md). Pure and browser-safe: no Node imports, no files, no process. Models answer, others
+// rebut, a moderator concludes and drafts intake issues. Calls OpenRouter only; the key is passed in, sent as a header, never written.
+// Spend is checked against a worst case BEFORE every call. Results are interim, one question, and not a model ranking.
+
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // works in Node and in the one-file browser page
+
+
+const API = "https://openrouter.ai/api/v1/chat/completions";
+const MAX_RUN_USD = 15;
+const DEFAULT_RUN_USD = 1;
+const TOTAL_CAP_USD = 10;
+// Some models reason first and reject "reasoning disabled", so reasoning tokens share this budget; keep it roomy.
+const MAX_TOKENS = { answer: 2500, rebuttal: 2500, moderator: 3500 };
+const NOTE = "One question, interim, not a ranking.";
+const SECRET_REASON = "That looks like a key or password. Remove it and send again.";
+const SECRETS = [/sk-[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bbearer\s+[A-Za-z0-9._~+/-]{20,}/i, /\b(?:password|passwd|secret|api[_ -]?key)\s*[:=]\s*\S{6,}/i];
+
+const scanSecret = (text) => {
+  const t = String(text ?? "");
+  return [t, t.replace(/\s+/g, " ")].some((s) => SECRETS.some((re) => re.test(s)));
+};
+
+function planTurns({ answerers = [], rebutters = [], moderator }) {
+  const roles = [...answerers.map((m) => ["answer", m]), ...rebutters.map((m) => ["rebuttal", m]), ["moderator", moderator]];
+  return roles.map(([role, model], i) => { modelInfo(model); return { n: i + 1, role, model }; });
+}
+
+const transcript = (prior) => prior.filter((t) => t.text).map((t) => `[${t.role} by ${t.model}]\n${t.text}`).join("\n\n");
+
+function buildPrompt({ role, question, prior = [] }) {
+  const q = `Question:\n${question}`;
+  if (role === "answer") return `You are one model in a multi-model debate. ${q}\n\nAnswer directly in under 150 words. Say what you are unsure of.`;
+  if (role === "rebuttal") return `You are a rebutter in a multi-model debate. ${q}\n\nAnswers and rebuttals so far:\n${transcript(prior)}\n\nPick one specific claim from another model, say why it is wrong, weak or missing evidence, and give your better claim. Under 150 words. If nothing is wrong, say what you would add.`;
+  return `You are the moderator of a multi-model debate. ${q}\n\nFull transcript:\n${transcript(prior)}\n\nWrite a conclusion under 250 words: what the models agree on, what is disputed, what you would do next. Do not invent facts none of them gave. Then end with one JSON object, no other text after it, of up to 5 follow-up work items: {"intakes":[{"title":"short title","body":"what to do and why"}]}. Use {"intakes":[]} if there is nothing to do.`;
+}
+
+function worstCaseUsd(prompt, maxTokens, model) {
+  const m = modelInfo(model);
+  const inTok = Math.ceil(new TextEncoder().encode(prompt).length / 3);
+  return (inTok * m.input_per_mtok + maxTokens * m.output_per_mtok) / 1e6;
+}
+const costOf = (model, u) => { const m = modelInfo(model); return (u.input * m.input_per_mtok + u.output * m.output_per_mtok) / 1e6; };
+
+function findJson(text) {
+  const fence = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
+  const cands = fence ? [fence[1]] : [];
+  const at = text.indexOf('{"intakes"');
+  if (at >= 0) {
+    let depth = 0;
+    for (let i = at; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}" && --depth === 0) { cands.push(text.slice(at, i + 1)); break; }
+    }
+  }
+  return cands;
+}
+
+function parseIntakes(text) {
+  for (const c of findJson(String(text ?? ""))) {
+    try {
+      const list = JSON.parse(c).intakes;
+      if (!Array.isArray(list)) continue;
+      const intakes = list.filter((x) => x && typeof x.title === "string" && x.title.trim() && typeof x.body === "string" && x.body.trim())
+        .slice(0, 5).map((x) => ({ title: x.title.trim().slice(0, 120), body: x.body.trim().slice(0, 2000) }));
+      if (intakes.length) return { intakes, note: null };
+    } catch { /* try the next candidate */ }
+  }
+  return { intakes: [], note: "No intake drafts found in the moderator reply." };
+}
+
+const stripIntakes = (text) => text.replace(/```(?:json)?\s*\{[\s\S]*?"intakes"[\s\S]*?```/, "").replace(/\{"intakes"[\s\S]*$/, "").trim();
+
+async function callModel({ model, prompt, role, key, fetchImpl, timeoutMs, sleep, random, mayAttempt }) {
+  let attempts = 0;
+  let capBlocked = false;
+  const { response, failure } = await requestModel({
+    url: API, method: "POST", timeout_ms: timeoutMs,
+    headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: { model, max_tokens: MAX_TOKENS[role], messages: [{ role: "user", content: prompt }] },
+  }, {
+    sleep, random, onRetry() {},
+    transport(request) {
+      if (!mayAttempt(attempts)) {
+        capBlocked = true;
+        return { status: 0, body: null };
+      }
+      attempts++;
+      return fetchModelJson(request, fetchImpl);
+    },
+  });
+  const unknown = { usage: { input: 0, output: 0 }, unmetered: attempts };
+  if (capBlocked) return { ...unknown, error: "retry would exceed the spend cap", capBlocked };
+  if (failure) return { ...unknown, error: failure };
+  const { status, body } = response;
+  if (status < 200 || status >= 300) {
+    const why = String(body?.error?.message ?? "").replaceAll(key, "[key]").slice(0, 200);
+    return { ...unknown, error: `OpenRouter returned HTTP ${status}${why ? `: ${why}` : ""}` };
+  }
+  if (body === null) return { ...unknown, error: "reply was not JSON" };
+  const choice = body?.choices?.[0];
+  const input = body?.usage?.prompt_tokens;
+  const output = body?.usage?.completion_tokens;
+  const metered = [input, output].every(count => Number.isSafeInteger(count) && count >= 0);
+  const accounting = metered ? { usage: { input, output }, unmetered: attempts - 1 } : unknown;
+  const text = choice?.message?.content;
+  if (typeof text !== "string" || !text.trim()) return { ...accounting, error: "model reply had no text" };
+  if (choice.finish_reason === "length") return { ...accounting, error: "model reply was truncated at the output cap" };
+  return { ...accounting, text: text.replaceAll(key, "[key]") };
+}
+
+const STATE_OF = { answer: "answering", rebuttal: "rebutting", moderator: "moderating" };
+
+async function runDebate({ question, answerers = [], rebutters = [], moderator, key, fetchImpl = globalThis.fetch, capUsd = DEFAULT_RUN_USD,
+  spentUsd = 0, totalCapUsd = TOTAL_CAP_USD, onSpend = () => {}, onState = () => {}, onTurn = () => {}, id, date, timeoutMs = 30_000, sleep = delay, random = Math.random }) {
+  if (capUsd > MAX_RUN_USD) throw new Error(`cap ${capUsd} USD is over the per-run cap of ${MAX_RUN_USD}`);
+  const plan = planTurns({ answerers, rebutters, moderator });
+  const runId = id ?? `${date ?? "undated"}-debate-${Math.random().toString(36).slice(2, 8)}`;
+  const rec = { schema: "debate-run/1", id: runId, date: date ?? null, question: "", panel: { answerers, rebutters, moderator }, turns: [], conclusion: null,
+    conclusion_model: null, intakes: [], intake_note: null, total_usd: 0, cap_usd: capUsd, stopped: null, state: "done", reason: null, note: NOTE,
+    prices_as_of: [...new Set(plan.map((t) => modelInfo(t.model).as_of))].sort().join(",") };
+  const refuse = (reason) => { rec.state = "no"; rec.reason = reason; onState("no"); return rec; };
+  if (typeof question !== "string" || !question.trim()) return refuse("Tell me a question first.");
+  if (scanSecret(question)) { rec.question = "(hidden)"; return refuse(SECRET_REASON); }
+  rec.question = question.trim();
+  const prior = [];
+  let last = null;
+  let reservedUsd = 0;
+  for (const t of plan) {
+    const prompt = buildPrompt({ role: t.role, question: rec.question, prior });
+    const worst = worstCaseUsd(prompt, MAX_TOKENS[t.role], t.model);
+    const mayAttempt = attempts => {
+      const reserved = rec.total_usd + reservedUsd + (attempts + 1) * worst;
+      return reserved <= capUsd && spentUsd + reserved <= totalCapUsd;
+    };
+    if (!mayAttempt(0)) { rec.stopped = "cap"; break; }
+    if (STATE_OF[t.role] !== last) { last = STATE_OF[t.role]; onState(last); }
+    const started = Date.now();
+    const r = await callModel({ model: t.model, prompt, role: t.role, key, fetchImpl, timeoutMs, sleep, random, mayAttempt });
+    reservedUsd += r.unmetered * worst;
+    const cost = costOf(t.model, r.usage);
+    rec.total_usd += cost;
+    const turn = { n: t.n, role: t.role, model: t.model, text: r.text ?? null, error: r.error ?? null, usage: r.usage, cost_usd: cost, latency_ms: Date.now() - started };
+    if (r.unmetered) {
+      turn.cost_basis = "unknown";
+      turn.total_cost_usd = null;
+    }
+    rec.turns.push(turn);
+    if (cost > 0) onSpend({ date: date ?? null, run_id: runId, model: t.model, usd: cost, total_usd: spentUsd + rec.total_usd });
+    onTurn(turn);
+    if (r.text) prior.push({ role: t.role, model: t.model, text: r.text });
+    if (r.capBlocked) { rec.stopped = "cap"; break; }
+  }
+  const mod = rec.turns.find((t) => t.role === "moderator" && t.text);
+  if (mod) {
+    const parsed = parseIntakes(mod.text);
+    rec.conclusion = stripIntakes(mod.text) || mod.text;
+    rec.conclusion_model = mod.model;
+    rec.intakes = parsed.intakes;
+    rec.intake_note = parsed.note;
+  }
+  rec.state = rec.stopped || rec.turns.some((t) => t.error) || !rec.conclusion ? "partial" : "done";
+  if (rec.turns.some(turn => turn.cost_basis === "unknown")) {
+    rec.cost_basis = "unknown";
+    rec.total_cost_usd = null;
+  }
+  onState(rec.state);
+  return rec;
+}
+
+function validateRecord(r) {
+  const e = [];
+  if (!r || r.schema !== "debate-run/1") e.push("schema must be debate-run/1");
+  if (!r || typeof r.id !== "string") e.push("id missing");
+  if (!r || typeof r.question !== "string") e.push("question missing");
+  if (!r || !["done", "partial", "no"].includes(r.state)) e.push("state must be done, partial or no");
+  if (!r || !Array.isArray(r.turns)) e.push("turns must be a list");
+  else r.turns.forEach((t, i) => {
+    if (!["answer", "rebuttal", "moderator"].includes(t?.role)) e.push(`turn ${i} role`);
+    if (typeof t?.model !== "string") e.push(`turn ${i} model`);
+    if (typeof t?.cost_usd !== "number") e.push(`turn ${i} cost_usd`);
+    if (!t?.text && !t?.error) e.push(`turn ${i} has neither text nor error`);
+  });
+  if (!r || typeof r.total_usd !== "number") e.push("total_usd missing");
+  return e;
+}
+
+function createDebateRunner({ io }) {
+  const runs = new Map();
+  let n = 0;
+  return {
+    async submit(draft, { onState = () => {}, capUsd } = {}) {
+      const id = `${io.now?.() ?? "undated"}-debate-${++n}`;
+      const entry = { state: "queued", record: null };
+      runs.set(id, entry);
+      const set = (s) => { if (entry.state !== s) { entry.state = s; onState(s); } };
+      onState("queued");
+      entry.record = await runDebate({ ...draft, id, date: io.now?.() ?? null, key: io.key, fetchImpl: io.fetchImpl, capUsd: capUsd ?? io.capUsd ?? DEFAULT_RUN_USD,
+        spentUsd: io.spentUsd ?? 0, onSpend: io.onSpend, onState: set, sleep: io.sleep });
+      set(entry.record.state);
+      return id;
+    },
+    status: (id) => runs.get(id)?.state ?? "unknown",
+    record: (id) => runs.get(id)?.record ?? null,
+    result(id) {
+      const rec = runs.get(id)?.record;
+      if (!rec) return null;
+      if (rec.state === "no") return { state: "no", reason: rec.reason, disclaimer: NOTE };
+      return { state: rec.state, conclusion: rec.conclusion, intakes: rec.intakes, intake_note: rec.intake_note, total_usd: rec.total_usd,
+        failed_turns: rec.turns.filter((t) => t.error).map((t) => ({ n: t.n, model: t.model, error: t.error })),
+        stopped: rec.stopped,
+        assumed: ["One answer round, one rebuttal round, then the moderator", `Spend capped at $${rec.cap_usd} for this run`, `Prices from OpenRouter's list as of ${rec.prices_as_of}`],
+        disclaimer: NOTE };
+    },
+  };
+}
+
+// Team channel roster (docs/product/SPEC-TEAM-CHANNEL.md). Pure data: a teammate is one row, so adding a model or a person needs no engine change.
+// kind "ai" rows are called through OpenRouter; "human" rows are never called (people join in v2); "you" is whoever types.
+const ROSTER = [
+  { id: "you", name: "You", kind: "you", color: "#8E8E93", initials: "Y" },
+  { id: "claude", name: "Claude", kind: "ai", model: "anthropic/claude-sonnet-5.5", color: "#D97757", initials: "C",
+    persona: "You are the careful architect: you weigh trade-offs, name the risk, and give a clear recommendation." },
+  { id: "codex", name: "Codex", kind: "ai", model: "openai/gpt-5.3-codex", color: "#10A37F", initials: "Cx",
+    persona: "You are the builder: practical and specific, you think in files, tests and the smallest working step." },
+  { id: "gemini", name: "Gemini", kind: "ai", model: "google/gemini-4-hydrogen", color: "#4285F4", initials: "G",
+    persona: "You are the researcher: you bring context, comparisons and what the visuals would show." },
+  { id: "grok", name: "Grok", kind: "ai", model: "x-ai/grok-4.7", color: "#1C1C1E", initials: "Gk",
+    persona: "You are the contrarian: direct, a little wry, and quick to say when an idea is weak." },
+  { id: "qwen", name: "Qwen", kind: "ai", model: "qwen/qwen3.6-27b", color: "#6C4CE0", initials: "Q",
+    persona: "You are the cheap, fast worker: short answers, concrete numbers, no fluff." },
+];
+
+const aiMembers = (roster) => roster.filter((m) => m.kind === "ai");
+
+// Team channel engine (docs/product/SPEC-TEAM-CHANNEL.md). Pure and browser-safe, like the debate engine it reuses for prices, secret scan and the
+// worst-case check. A root message goes to the mentioned AI teammates; each replies in the thread. A reply that @mentions another teammate triggers it
+// once (hop 2); there is never a third hop and nobody replies twice to one post. Failed calls are shown, never retried. The key is never stored.
+
+
+
+const TAPBACKS = ["heart", "like", "dislike", "haha", "exclamation", "question"];
+const CHANNEL_MAX_TOKENS = 2000;
+const CHANNEL_NOTE = "Interim, one conversation, not a ranking.";
+const CHANNEL_SECRET_REASON = "That looks like a key or password. Remove it and send again.";
+const MENTION = /(?<![\w.])@([A-Za-z][\w-]*)/g;
+const chanCost = (model, u) => { const m = modelInfo(model); return (u.input * m.input_per_mtok + u.output * m.output_per_mtok) / 1e6; };
+
+function lookup(roster, word) {
+  const w = word.toLowerCase();
+  return roster.find((m) => m.id.toLowerCase() === w || m.name.toLowerCase() === w);
+}
+
+// Explicit AI mentions only (ids, in order, no repeats), plus notes for names that cannot answer.
+function scanMentions(text, roster) {
+  const ai = roster.filter((m) => m.kind === "ai");
+  const ids = [];
+  const notes = [];
+  for (const [, word] of String(text ?? "").matchAll(MENTION)) {
+    if (word.toLowerCase() === "all") { ai.forEach((m) => ids.push(m.id)); continue; }
+    const m = lookup(roster, word);
+    if (m?.kind === "ai") ids.push(m.id);
+    else notes.push(m ? `@${word} is not an AI teammate` : `No teammate named @${word}`);
+  }
+  return { ids: [...new Set(ids)], notes };
+}
+
+function parseMentions(text, roster) {
+  const { ids, notes } = scanMentions(text, roster);
+  return { targets: ids.length ? ids : ["claude"], notes };
+}
+
+function buildThreadPrompt({ member, thread, roster }) {
+  const names = roster.filter((m) => m.kind !== "you").map((m) => m.name).join(", ");
+  const nameOf = (id) => roster.find((m) => m.id === id)?.name ?? id;
+  const lines = thread.filter((m) => m.text).map((m) => `[${nameOf(m.author_id)}${roster.find((r) => r.id === m.author_id)?.kind === "ai" ? " (AI)" : ""}] ${m.text}`);
+  return `You are ${member.name}, an AI teammate in a team chat with ${names}. ${member.persona ?? ""}\nReply as one chat message: plain text, under 80 words, no headings. You may @mention a teammate by name if you need them. Never pretend to be human.\n\nThis thread so far:\n${lines.join("\n")}\n\nWrite your reply as ${member.name}.`;
+}
+
+async function callOnce({ model, prompt, key, fetchImpl, timeoutMs }) {
+  const none = { input: 0, output: 0 };
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(API, { method: "POST", signal: ctl.signal, headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: CHANNEL_MAX_TOKENS, messages: [{ role: "user", content: prompt }] }) });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const why = String(body?.error?.message ?? "").replaceAll(key, "[key]").slice(0, 200);
+      return { usage: none, error: `HTTP ${res.status}${why ? `: ${why}` : ""}` };
+    }
+    const usage = { input: body?.usage?.prompt_tokens ?? 0, output: body?.usage?.completion_tokens ?? 0 };
+    const choice = body?.choices?.[0];
+    const text = choice?.message?.content;
+    if (typeof text !== "string" || !text.trim()) return { usage, error: "model reply had no text" };
+    if (choice.finish_reason === "length") return { usage, error: "model reply was truncated at the output cap" };
+    return { usage, text: text.replaceAll(key, "[key]").trim() };
+  } catch {
+    return { usage: none, error: "network error or timeout" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function createChannel({ roster, io = {}, capUsd = 1, totalCapUsd = TOTAL_CAP_USD, maxTurnsPerEvent = Infinity, eventCapUsd = Infinity, onEvent = () => {}, id, timeoutMs = 30_000 }) {
+  if (capUsd > MAX_RUN_USD) throw new Error(`cap ${capUsd} USD is over the per-run cap of ${MAX_RUN_USD}`);
+  const { fetchImpl = globalThis.fetch, key, now = () => null, onSpend = () => {}, spentUsd = 0 } = io;
+  const runId = id ?? `chan-${Math.random().toString(36).slice(2, 8)}`;
+  const msgs = [];
+  const state = { total: 0, stopped: null };
+  const emit = (type, extra) => onEvent({ type, ...extra });
+  const add = (m) => {
+    const msg = { id: `m${msgs.length + 1}`, author_id: "you", parent_id: null, reply_to: null, text: "", error: null, cost_usd: null, usage: null, hop: 0, reactions: {}, at: now(), ...m };
+    msgs.push(msg);
+    emit("message", { message: msg });
+    return msg;
+  };
+  const copy = (m) => ({ ...m, reactions: { ...m.reactions } });
+  const thread = (rootId) => msgs.filter((m) => m.id === rootId || m.parent_id === rootId).map(copy);
+
+  async function post(text, { parent_id = null } = {}) {
+    const clean = String(text ?? "").trim();
+    if (!clean) return { state: "no", reason: "Type a message first." };
+    if (scanSecret(clean)) return { state: "no", reason: CHANNEL_SECRET_REASON };
+    const parent = parent_id === null ? null : msgs.find((m) => m.id === parent_id);
+    if (parent_id !== null && !parent) return { state: "no", reason: "That thread does not exist." };
+    const rootId = parent ? parent.parent_id ?? parent.id : null;
+    const root = add({ author_id: "you", text: clean, parent_id: rootId, reply_to: parent?.id ?? null });
+    const threadId = rootId ?? root.id;
+    const { targets, notes } = parseMentions(clean, roster);
+    const queue = targets.map((t) => ({ id: t, hop: 1, trigger: root.id }));
+    const asked = new Set(targets);
+    let failed = false;
+    let turns = 0;
+    let eventUsd = 0;
+    while (queue.length) {
+      const { id: memberId, hop, trigger } = queue.shift();
+      const member = roster.find((m) => m.id === memberId);
+      if (turns >= maxTurnsPerEvent) {
+        state.stopped = "turns";
+        add({ author_id: "system", text: `Stopped at the turn limit of ${maxTurnsPerEvent} replies for one message.`, parent_id: threadId, hop });
+        failed = true;
+        break;
+      }
+      const prompt = buildThreadPrompt({ member, thread: thread(threadId), roster });
+      const worst = worstCaseUsd(prompt, CHANNEL_MAX_TOKENS, member.model);
+      if (state.total + worst > capUsd || eventUsd + worst > eventCapUsd || spentUsd + state.total + worst > totalCapUsd) {
+        state.stopped = "cap";
+        add({ author_id: "system", text: "Stopped at the spend cap. No more replies were requested.", parent_id: threadId, hop });
+        failed = true;
+        break;
+      }
+      emit("typing", { member_id: memberId });
+      const r = await callOnce({ model: member.model, prompt, key, fetchImpl, timeoutMs });
+      const cost = chanCost(member.model, r.usage);
+      state.total += cost;
+      eventUsd += cost;
+      turns += 1;
+      if (cost > 0) onSpend({ run_id: runId, model: member.model, usd: cost, total_usd: spentUsd + state.total });
+      add({ author_id: memberId, parent_id: threadId, reply_to: trigger, text: r.text ?? "", error: r.error ?? null, cost_usd: cost, usage: r.usage, hop });
+      emit("typing-end", { member_id: memberId });
+      if (r.error) { failed = true; continue; }
+      if (hop === 1) {
+        const replyId = msgs[msgs.length - 1].id;
+        for (const next of scanMentions(r.text, roster).ids) {
+          if (!asked.has(next)) { asked.add(next); queue.push({ id: next, hop: 2, trigger: replyId }); }
+        }
+      }
+    }
+    return { state: failed ? "partial" : "done", notes };
+  }
+
+  function react(messageId, memberId, kind) {
+    const m = msgs.find((x) => x.id === messageId);
+    if (!m) throw new Error(`no such message: ${messageId}`);
+    if (!TAPBACKS.includes(kind)) throw new Error(`not a tapback: ${kind}`);
+    if (m.reactions[memberId] === kind) delete m.reactions[memberId];
+    else m.reactions[memberId] = kind;
+    emit("reaction", { message: copy(m) });
+  }
+
+  const record = () => ({ schema: "channel-run/1", id: runId, date: now(), roster: roster.map(({ id: i, name, kind, model }) => ({ id: i, name, kind, model: model ?? null })),
+    messages: msgs.map(copy), total_usd: state.total, cap_usd: capUsd, stopped: state.stopped, note: CHANNEL_NOTE });
+  return { post, react, thread, messages: () => msgs.map(copy), record };
+}
+
+function validateChannelRecord(r) {
+  const errs = [];
+  if (r?.schema !== "channel-run/1") errs.push("schema must be channel-run/1");
+  if (!Array.isArray(r?.roster) || !r.roster.length) errs.push("roster missing");
+  if (typeof r?.total_usd !== "number") errs.push("total_usd must be a number");
+  if (!/not a ranking/i.test(r?.note ?? "")) errs.push("note must say not a ranking");
+  if (!Array.isArray(r?.messages)) return [...errs, "messages missing"];
+  r.messages.forEach((m, i) => {
+    for (const f of ["id", "author_id", "text"]) if (typeof m?.[f] !== "string") errs.push(`message ${i}: ${f} must be a string`);
+    if (m?.cost_usd !== null && typeof m?.cost_usd !== "number") errs.push(`message ${i}: cost_usd must be a number or null`);
+    if (m?.error !== null && typeof m?.error !== "string") errs.push(`message ${i}: error must be a string or null`);
+  });
+  return errs;
+}
+
+const CAP_USD = 1;
+const EMOJI = { heart: "❤️", like: "👍", dislike: "👎", haha: "HA HA", exclamation: "‼️", question: "❓" };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const member = (id) => ROSTER.find((m) => m.id === id);
+const avatar = (id) => { const m = member(id) ?? { color: "#8E8E93", initials: "!" }; const a = el("div", "av", m.initials); a.style.background = m.color; a.setAttribute("aria-hidden", "true"); return a; };
+let channel = null, openThread = null, typing = [], delivered = new Set(), busy = false;
+const spendLines = [];
+
+for (const m of aiMembers(ROSTER)) $("stack").append(avatar(m.id));
+$("sub").textContent = `${aiMembers(ROSTER).length} AI teammates. Add a name with @. Interim, not a ranking.`;
+
+function ensureChannel() {
+  if (channel) return channel;
+  const key = $("key").value.trim();
+  channel = createChannel({ roster: ROSTER, capUsd: CAP_USD, id: `chan-${Date.now().toString(36)}`, timeoutMs: 60_000,
+    io: { fetchImpl: (...a) => fetch(...a), key, now: () => new Date().toISOString(), onSpend: (s) => spendLines.push(s) },
+    onEvent: (e) => {
+      if (e.type === "typing") typing.push(e.member_id);
+      if (e.type === "typing-end") typing = typing.filter((x) => x !== e.member_id);
+      if (e.type === "typing" || e.type === "reaction") delivered.add("any");
+      render();
+    } });
+  $("key").disabled = true; $("save").hidden = false;
+  return channel;
+}
+
+function quote(m, prev, msgs) {
+  if (!m.reply_to || prev?.id === m.reply_to) return null;
+  const t = msgs.find((x) => x.id === m.reply_to);
+  return t ? el("div", "reply", `↩ ${member(t.author_id)?.name ?? t.author_id}: "${t.text.slice(0, 60)}${t.text.length > 60 ? "\u2026" : ""}"`) : null;
+}
+
+function bubble(m, i, msgs, inThread) {
+  if (m.author_id === "system") return el("div", "sys", m.text);
+  const prev = msgs[i - 1], next = msgs[i + 1];
+  const first = prev?.author_id !== m.author_id || prev?.author_id === "system";
+  const last = next?.author_id !== m.author_id;
+  const me = m.author_id === "you";
+  const row = el("div", `row${me ? " me" : ""}${first ? " first" : ""}`);
+  if (!me) row.append(last ? avatar(m.author_id) : el("div", "spacer"));
+  const col = el("div", "col");
+  const who = member(m.author_id);
+  if (first && !me) { const n = el("p", "name", who?.name ?? m.author_id); n.append(el("span", "ai", "AI")); col.append(n); }
+  const q = quote(m, prev, msgs); if (q) col.append(q);
+  const b = el("div", `b${last ? " tail" : ""}${m.error ? " err" : ""}`, m.error ? `${who?.name ?? "Teammate"} could not answer: ${m.error}` : m.text);
+  b.tabIndex = 0; b.setAttribute("role", "button"); b.dataset.id = m.id;
+  b.setAttribute("aria-label", `${me ? "You" : who?.name ?? m.author_id} said: ${m.text || m.error}. Press and hold for a reaction.`);
+  const kinds = Object.values(m.reactions);
+  if (kinds.length) b.append(el("span", "tapback", [...new Set(kinds)].map((k) => EMOJI[k]).join("") + (kinds.length > 1 ? ` ${kinds.length}` : "")));
+  let timer = null;
+  b.addEventListener("pointerdown", () => { timer = setTimeout(() => showTapbar(m, b), 450); });
+  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => clearTimeout(timer));
+  b.addEventListener("contextmenu", (e) => { e.preventDefault(); showTapbar(m, b); });
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showTapbar(m, b); } });
+  col.append(b);
+  if (!inThread && m.parent_id === null && channel) {
+    const n = channel.messages().filter((x) => x.parent_id === m.id && x.author_id !== "system").length;
+    if (n) { const c = el("button", "chip", `${n} ${n === 1 ? "Reply" : "Replies"} ›`); c.type = "button"; c.addEventListener("click", () => openThreadFor(m.id)); col.append(c); }
+  }
+  row.append(col);
+  return row;
+}
+
+function fill(list, msgs, inThread) {
+  list.replaceChildren();
+  if (msgs[0]) list.append(el("div", "sys", new Date(msgs[0].at ?? Date.now()).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })));
+  msgs.forEach((m, i) => list.append(bubble(m, i, msgs, inThread)));
+  const lastMine = [...msgs].reverse().find((m) => m.author_id === "you");
+  if (lastMine && (delivered.has("any") || msgs.some((m) => m.author_id !== "you"))) {
+    list.querySelector(`.b[data-id="${lastMine.id}"]`)?.after(el("div", "delivered", "Delivered"));
+  }
+  for (const id of typing) {
+    const row = el("div", "row typing"); row.append(avatar(id));
+    const col = el("div", "col"); col.append(el("p", "name", `${member(id).name} is typing…`));
+    const b = el("div", "b"); b.append(el("span"), el("span"), el("span")); col.append(b); row.append(col); list.append(row);
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
+function render() {
+  const all = channel ? channel.messages() : [];
+  fill($("feed"), all, false);
+  if (openThread) fill($("thread-list"), channel.thread(openThread), true);
+  const spent = channel ? channel.record().total_usd : 0;
+  $("status").textContent = busy ? `Spent $${spent.toFixed(4)} of $${CAP_USD.toFixed(2)} cap.` : $("status").dataset.note || `Spent $${spent.toFixed(4)} of $${CAP_USD.toFixed(2)} cap.`;
+}
+
+function showTapbar(m, anchor) {
+  const bar = $("tapbar"); bar.replaceChildren();
+  for (const k of TAPBACKS) {
+    const b = el("button", channel.messages().find((x) => x.id === m.id).reactions.you === k ? "on" : "", EMOJI[k]); b.type = "button"; b.dataset.kind = k; b.setAttribute("aria-label", k);
+    b.addEventListener("click", () => { channel.react(m.id, "you", k); bar.hidden = true; render(); });
+    bar.append(b);
+  }
+  const r = anchor.getBoundingClientRect();
+  bar.hidden = false;
+  bar.style.top = `${Math.max(8, r.top - 56)}px`; bar.style.left = `${Math.min(Math.max(8, r.left), innerWidth - bar.offsetWidth - 8)}px`;
+}
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#tapbar") && !e.target.closest(".b")) $("tapbar").hidden = true; });
+
+function openThreadFor(id) { openThread = id; $("thread").hidden = false; $("thread-title").textContent = "Thread"; render(); }
+$("back").addEventListener("click", () => { openThread = null; $("thread").hidden = true; });
+
+function composer(slot, parent) {
+  const box = el("div", "composer");
+  const chips = el("div", "mentions"); chips.hidden = true;
+  const form = el("form"); const input = el("input"); input.type = "text"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message"); input.placeholder = parent() ? "Reply in thread" : "Message the team";
+  input.enterKeyHint = "send";
+  const send = el("button", "send", "↑"); send.type = "submit"; send.setAttribute("aria-label", "Send");
+  form.append(input, send); box.append(chips, form); slot.append(box);
+  const suggest = () => {
+    const w = /(?:^|\s)@(\w*)$/.exec(input.value);
+    chips.replaceChildren(); chips.hidden = !w;
+    if (!w) return;
+    const names = [...aiMembers(ROSTER).map((m) => m.name), "all"].filter((n) => n.toLowerCase().startsWith(w[1].toLowerCase()));
+    for (const n of names) { const c = el("button", "", `@${n}`); c.type = "button"; c.addEventListener("click", () => { input.value = input.value.replace(/@\w*$/, `@${n} `); input.focus(); suggest(); }); chips.append(c); }
+  };
+  input.addEventListener("input", suggest);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value;
+    if (!text.trim() || busy) return;
+    if (!$("key").value.trim() && !channel) { $("status").dataset.note = "Add your OpenRouter key first."; render(); return; }
+    $("status").dataset.note = ""; input.value = ""; suggest(); busy = true; send.disabled = true;
+    try {
+      const r = await ensureChannel().post(text, { parent_id: parent() });
+      if (r.state === "no") { input.value = text; $("status").dataset.note = r.reason; }
+      else if (r.notes.length) $("status").dataset.note = r.notes.join(" ");
+    } catch (err) { $("status").dataset.note = `Could not send: ${err.message}`; }
+    busy = false; send.disabled = false; render();
+  });
+}
+composer($("composer-slot"), () => null);
+composer($("thread-composer"), () => openThread);
+
+$("save").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ record: channel.record(), spend_lines: spendLines }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${channel.record().id}.json`; a.click();
+});
+render();
+</script>
+</body>
+</html>
