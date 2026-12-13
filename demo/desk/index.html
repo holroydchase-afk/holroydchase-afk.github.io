@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Arena</title>
+<style>
+  :root { --bg:#faf9f6; --panel:#f3f1ec; --card:#ffffff; --ink:#201d19; --muted:#6f6a62; --line:#e6e2da; --accent:#5a4fe0; --accent-ink:#ffffff; --soft:#efedff; --err:#b3261e; --errbg:#fdecea; --shadow:0 1px 2px #0000000a, 0 6px 24px #0000000d; --serif:ui-serif,"New York",Georgia,serif; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16151a; --panel:#1d1c22; --card:#201f26; --ink:#f1eee8; --muted:#a39e95; --line:#302e37; --accent:#8b83ff; --accent-ink:#13121a; --soft:#2a2840; --err:#ff9a92; --errbg:#3a1f1d; --shadow:0 1px 2px #0006, 0 6px 24px #0005; } }
+  * { box-sizing:border-box; }
+  html, body { height:100%; } body { height:100dvh; }
+  body { margin:0; font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; color:var(--ink); background:var(--bg); display:grid; grid-template-columns:268px 1fr; overflow:hidden; -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  textarea:focus-visible { outline:none; }
+  :focus-visible { outline:3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset:2px; border-radius:8px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  /* sidebar */
+  aside { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:14px 12px; gap:10px; min-height:0; }
+  .brand { display:flex; align-items:center; gap:10px; padding:4px 6px 8px; font-weight:650; letter-spacing:-.01em; font-size:18px; }
+  .mark { width:26px; height:26px; border-radius:50%; background:var(--accent); box-shadow:inset 0 0 0 6px var(--panel), inset 0 0 0 12px var(--accent); }
+  .new { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid var(--line); background:var(--card); border-radius:12px; font-weight:600; }
+  .new:hover { border-color:var(--accent); }
+  #history { flex:1; overflow:auto; display:flex; flex-direction:column; gap:2px; margin:0 -4px; padding:0 4px; }
+  #history h2 { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:10px 8px 4px; }
+  .conv { text-align:left; min-height:44px; padding:0 10px; border:0; background:none; border-radius:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink); }
+  .conv:hover { background:color-mix(in srgb, var(--ink) 6%, transparent); } .conv[aria-current=true] { background:var(--soft); font-weight:600; }
+  .foot { border-top:1px solid var(--line); padding-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .foot input { min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; width:100%; }
+  .foot .row { display:flex; gap:8px; } .foot .row button { flex:1; min-height:44px; border:1px solid var(--line); background:var(--card); border-radius:12px; }
+  #spend { font-size:13px; color:var(--muted); margin:0 4px; }
+  /* main */
+  main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
+  header.top { display:flex; align-items:center; gap:12px; padding:10px 18px; min-height:56px; }
+  header.top .title { margin:0; font-size:16px; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .stack { display:flex; } .stack .av { margin-left:-8px; border:2px solid var(--bg); width:28px; height:28px; font-size:11px; } .stack .av:first-child { margin-left:0; }
+  .iconbtn { min-width:44px; min-height:44px; border:1px solid var(--line); background:var(--card); border-radius:12px; padding:0 12px; font-weight:600; }
+  #menu { display:none; } #scrim { display:none; }
+  #scroll { flex:1; overflow:auto; scroll-behavior:smooth; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%); }
+  .col { max-width:780px; margin:0 auto; padding:8px 20px 28px; }
+  .av { box-shadow:inset 0 0 0 1px #ffffff26; width:34px; height:34px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex:none; }
+  /* empty */
+  #empty { text-align:center; padding:9vh 20px 0; } #empty h1 { font:500 clamp(30px,5vw,44px)/1.1 var(--serif); letter-spacing:-.02em; margin:0 0 10px; }
+  #empty p { color:var(--muted); max-width:520px; margin:0 auto 22px; }
+  #empty .stack { justify-content:center; margin-bottom:20px; } #empty .stack .av { width:44px; height:44px; font-size:14px; border-color:var(--bg); }
+  .keybox { max-width:420px; margin:18px auto 0; display:flex; flex-direction:column; gap:6px; } .keybox input { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; } .keybox small { color:var(--muted); font-size:12.5px; }
+  .ideas { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } .ideas button { min-height:44px; padding:0 16px; border:1px solid var(--line); background:var(--card); border-radius:22px; }
+  .ideas button:hover { border-color:var(--accent); }
+  /* turns */
+  .turn { margin:22px 0 8px; } .ask { margin-left:auto; max-width:85%; width:fit-content; background:var(--soft); padding:10px 16px; border-radius:20px 20px 6px 20px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .board { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .routed, .meta { font-size:13px; color:var(--muted); } .meta { margin:2px 2px 0; }
+  .card { display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; } .card.fresh { animation:in .25s ease both; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .card .body { min-width:0; flex:1; } .who { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:600; font-size:15px; }
+ .role { font-size:12px; font-weight:600; color:var(--accent); background:var(--soft); border-radius:10px; padding:1px 8px; }
+  .sum { margin:4px 0 0; font-size:16.5px; overflow-wrap:anywhere; }
+  .more { margin:6px -8px 0; min-height:44px; padding:0 8px; border:0; background:none; color:var(--accent); font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+  .more .chev { transition:transform .2s; } .more[aria-expanded=true] .chev { transform:rotate(90deg); }
+  .full { border-top:1px solid var(--line); margin-top:4px; padding-top:10px; font-size:15.5px; overflow-wrap:anywhere; } .full[hidden] { display:none; }
+  .full p, .full ul { margin:0 0 10px; } .full h3 { font-size:16px; margin:12px 0 6px; } .full pre { background:var(--panel); border-radius:10px; padding:10px 12px; overflow:auto; font-size:13.5px; }
+  .full code, .sum code { background:var(--panel); border-radius:6px; padding:1px 5px; font-size:.92em; } .full a { color:var(--accent); }
+  .notes { margin:10px 0 0; font-size:13.5px; color:var(--muted); font-style:italic; }
+  .card.err { background:var(--errbg); border-color:transparent; color:var(--err); } .card.err .who { color:var(--ink); }
+  .card.pending .line { height:12px; border-radius:6px; background:linear-gradient(90deg, var(--panel), var(--line), var(--panel)); background-size:200% 100%; animation:sh 1.4s linear infinite; margin-top:10px; } .card.pending .line:nth-child(3) { width:60%; }
+  @keyframes sh { to { background-position:-200% 0; } }
+  .section { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:8px 4px 0; }
+  .peers { display:flex; flex-direction:column; gap:6px; } .peer { display:flex; gap:10px; align-items:flex-start; padding:6px 4px; font-size:15px; } .peer .av { width:28px; height:28px; font-size:11px; margin-top:0; } .peer b { font-weight:600; }
+  .defer, .plan { border-radius:14px; padding:10px 14px; font-size:15px; } .defer { background:var(--soft); } .plan { border:1px dashed var(--accent); }
+  /* composer */
+  .dock { padding:0 20px calc(14px + env(safe-area-inset-bottom)); } .composer { max-width:780px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:10px 10px 10px 18px; display:flex; align-items:flex-end; gap:10px; transition:border-color .15s; }
+  .composer:focus-within { border-color:var(--accent); }
+  textarea { flex:1; border:0; outline:0; resize:none; background:transparent; color:var(--ink); font:inherit; line-height:1.5; max-height:200px; padding:9px 0; min-height:44px; }
+  .send { width:44px; height:44px; border-radius:50%; border:0; background:var(--accent); color:var(--accent-ink); font-size:20px; font-weight:700; flex:none; } .send:disabled { opacity:.4; cursor:default; } .send.stop { background:var(--ink); color:var(--bg); }
+  .hint { max-width:780px; margin:8px auto 0; text-align:center; font-size:12.5px; color:var(--muted); min-height:1.2em; }
+  /* flags panel */
+  #panel, #people { position:absolute; top:56px; right:14px; width:min(380px, calc(100% - 28px)); max-height:calc(100% - 80px); overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:0 12px 40px #0003; padding:14px 16px; z-index:20; } #panel[hidden], #people[hidden] { display:none; }
+  #panel h2, #people h2 { margin:0 0 2px; font-size:17px; } #panel .sub, #people .sub { color:var(--muted); font-size:13.5px; margin:0 0 10px; }
+  .flag { display:flex; gap:12px; align-items:flex-start; padding:8px 0; border-top:1px solid var(--line); } .flag label { flex:1; } .flag b { display:block; font-size:15px; } .flag span { font-size:13px; color:var(--muted); }
+  .flag input { width:44px; height:28px; accent-color:var(--accent); margin-top:4px; flex:none; }
+  #people { width:min(460px, calc(100% - 28px)); }
+  .person { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); } .person .main { flex:1; min-width:0; } .person .nm { font-weight:600; } .person .mid { color:var(--muted); font-size:12.5px; overflow-wrap:anywhere; }
+  .person .hint, .person .cardline { font-size:13px; color:var(--muted); margin:2px 0 0; } .person .tag { font-size:12px; color:var(--muted); font-style:italic; }
+  .person .acts { display:flex; flex-direction:column; gap:4px; align-items:flex-end; } .person .acts button { min-height:44px; min-width:44px; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:0 10px; font-size:13.5px; }
+  .person .on { width:44px; height:44px; accent-color:var(--accent); flex:none; }
+  .person form { display:flex; flex-direction:column; gap:6px; width:100%; } .person form label { font-size:12.5px; color:var(--muted); } .person form input, .person form textarea { width:100%; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--card); color:var(--ink); font:inherit; }
+  .person form .row2 { display:flex; gap:8px; } .person form .row2 button { flex:1; min-height:44px; border:1px solid var(--line); background:var(--card); border-radius:10px; }
+  #find { width:100%; min-height:44px; border:1px solid var(--line); border-radius:12px; padding:0 14px; background:var(--card); color:var(--ink); font:inherit; margin-top:6px; }
+  .result { display:flex; gap:10px; align-items:center; padding:6px 0; font-size:14px; } .result .t { flex:1; min-width:0; overflow-wrap:anywhere; } .result button, .foot2 button, .foot2 label { min-height:44px; min-width:44px; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:0 12px; display:inline-flex; align-items:center; font-size:14px; }
+  .foot2 { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; } #people-note { min-height:1.2em; font-size:13px; color:var(--err); margin:8px 0 0; } #people .sec { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 0 0; }
+  .exp { font-size:12px; font-weight:700; color:var(--accent); margin-left:6px; text-transform:uppercase; letter-spacing:.05em; }
+  @media (max-width: 800px) {
+    body.drawer #scrim { display:block; position:fixed; inset:0; background:#0006; z-index:25; }
+    body { grid-template-columns:1fr; } aside { position:fixed; inset:0 auto 0 0; width:min(300px,86vw); z-index:30; transform:translateX(-102%); transition:transform .2s; box-shadow:0 0 40px #0004; } body.drawer aside { transform:none; } #menu { display:inline-flex; align-items:center; }
+    header.top .stack { display:none; } .col { padding:4px 14px 24px; } .dock { padding-inline:12px; } header.top { padding:8px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+</style>
+</head>
+<body>
+<div id="scrim" aria-hidden="true"></div>
+<aside id="side" aria-label="Conversations">
+  <div class="brand"><div class="mark" aria-hidden="true"></div>Arena</div>
+  <button class="new" id="new" type="button"><span aria-hidden="true">+</span> New chat</button>
+  <nav id="history" aria-label="Past chats"></nav>
+  <div class="foot">
+    <label class="sr" for="key">OpenRouter key</label>
+    <input id="key" type="password" autocomplete="off" placeholder="OpenRouter key">
+    <p id="spend" role="status"></p>
+  </div>
+</aside>
+<main>
+  <header class="top">
+    <button class="iconbtn" id="menu" type="button" aria-label="Chats" aria-expanded="false" aria-controls="side">&#9776;</button>
+    <h1 class="title" id="title">New chat</h1>
+    <button class="iconbtn" id="peoplebtn" type="button" aria-expanded="false" aria-controls="people">People</button>
+    <button class="iconbtn" id="flagsbtn" type="button" aria-expanded="false" aria-controls="panel">Experiments</button>
+  </header>
+  <section id="people" role="dialog" aria-labelledby="people-title" hidden></section>
+  <section id="panel" role="dialog" aria-labelledby="panel-title" hidden></section>
+  <div id="scroll"><div class="col" id="thread"></div></div>
+  <div class="dock">
+    <form class="composer" id="form"><label class="sr" for="ask">Ask all the models</label><textarea id="ask" rows="1" placeholder="Ask every model at once"></textarea><button class="send" id="send" type="submit" aria-label="Send">&#8593;</button></form>
+    <p class="hint" id="hint" role="status" aria-live="polite">Models can be wrong. One conversation, interim, not a ranking.</p>
+  </div>
+</main>
+
+<script type="module">
+// Debate chat model catalog (docs/product/SPEC-DEBATE-CHAT.md). Every model is reached through OpenRouter, so the list is swappable.
+// Prices are per million tokens, read from OpenRouter's public models list https://openrouter.ai/api/v1/models
+// (pricing.prompt and pricing.completion per token), 2026-12-10. Not independently verified.
+const SRC = "OpenRouter public models list, read 2026-12-10";
+const AS_OF = "2026-12-10";
+const row = (label, family, input_per_mtok, output_per_mtok) => ({ label, family, input_per_mtok, output_per_mtok, source: SRC, as_of: AS_OF });
+
+const CATALOG = {
+  "anthropic/claude-sonnet-5.5": row("Claude Sonnet 5.5", "claude", 2, 10),
+  "anthropic/claude-opus-5.5": row("Claude Opus 5.5", "claude", 4, 20),
+  "anthropic/claude-haiku-5.5": row("Claude Haiku 5.5", "claude", 0.1, 0.5),
+  "google/gemini-4-hydrogen": row("Gemini 4 Hydrogen", "gemini", 1.5, 7.5),
+  "google/gemini-4-neon": row("Gemini 4 Neon", "gemini", 3, 15),
+  "x-ai/grok-4.7": row("Grok 4.7", "grok", 2, 6),
+  "qwen/qwen3.6-27b": row("Qwen 3.6 27B", "qwen", 0.249, 2.43),
+  "openai/gpt-5.3-codex": row("GPT-5.3 Codex", "openai", 1.75, 14),
+  "openai/gpt-5.4-mini": row("GPT-5.4 mini", "openai", 0.75, 4.5),
+};
+
+const DEFAULT_PANEL = {
+  answerers: ["google/gemini-4-hydrogen", "x-ai/grok-4.7"],
+  rebutters: ["anthropic/claude-sonnet-5.5"],
+  moderator: "anthropic/claude-sonnet-5.5",
+};
+
+function modelInfo(id) {
+  const m = CATALOG[id];
+  if (!m) throw new Error(`unknown model ${id}`);
+  return m;
+}
+
+// Pricing for any participant (flexible roster). Order: the participant's own price, then the catalog, then a pessimistic fallback so worst-case
+// checks stay safe for a model we have no price for. Cards from a fallback are flagged price_assumed.
+const FALLBACK_PRICE = { input_per_mtok: 15, output_per_mtok: 75, as_of: null, source: "assumed, no price known", assumed: true };
+function priceFor(member) {
+  if (member.price) return { ...member.price, assumed: false };
+  try { return { ...modelInfo(member.model), assumed: false }; } catch { return FALLBACK_PRICE; }
+}
+const worstCaseFor = (prompt, maxTokens, member) => {
+  const p = priceFor(member);
+  return (Math.ceil(new TextEncoder().encode(prompt).length / 3) * p.input_per_mtok + maxTokens * p.output_per_mtok) / 1e6;
+};
+const costFor = (member, u) => { const p = priceFor(member); return (u.input * p.input_per_mtok + u.output * p.output_per_mtok) / 1e6; };
+
+const connectionCodes = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
+const connectionFailed = error => [error, error?.cause, ...(error?.errors ?? [])].some(item => connectionCodes.has(item?.code));
+
+async function attempt(transport, request) {
+  const controller = new AbortController();
+  let timer;
+  const deadline = new Promise(resolve => {
+    timer = setTimeout(() => {
+      resolve({ failure: "transport timeout", retryable: false });
+      controller.abort();
+    }, request.timeout_ms);
+  });
+  const call = Promise.resolve().then(() => transport({ ...request, signal: controller.signal })).then(
+    response => ({ response }),
+    error => ({ failure: "transport error", retryable: connectionFailed(error) }),
+  );
+  try { return await Promise.race([call, deadline]); }
+  finally { clearTimeout(timer); }
+}
+
+async function requestModel(request, { transport, sleep, random = Math.random, onRetry }) {
+  for (let index = 0; ; index++) {
+    const result = await attempt(transport, request);
+    const status = result.response?.status;
+    const retryable = result.retryable || status === 429 || (status >= 500 && status < 600);
+    if (!retryable || index >= 2) return result;
+    onRetry(status);
+    await sleep(Math.round(500 * 2 ** index * (0.5 + random())));
+  }
+}
+
+async function fetchModelJson(request, fetchImpl = globalThis.fetch) {
+  const response = await fetchImpl(request.url, {
+    method: request.method, headers: request.headers, body: JSON.stringify(request.body),
+    redirect: "error", signal: request.signal ?? AbortSignal.timeout(request.timeout_ms),
+  });
+  let body = null;
+  try { body = await response.json(); } catch { /* malformed or incomplete response */ }
+  return { status: response.status, body };
+}
+
+// Debate engine (docs/product/SPEC-DEBATE-CHAT.md). Pure and browser-safe: no Node imports, no files, no process. Models answer, others
+// rebut, a moderator concludes and drafts intake issues. Calls OpenRouter only; the key is passed in, sent as a header, never written.
+// Spend is checked against a worst case BEFORE every call. Results are interim, one question, and not a model ranking.
+
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // works in Node and in the one-file browser page
+
+
+const API = "https://openrouter.ai/api/v1/chat/completions";
+const MAX_RUN_USD = 15;
+const DEFAULT_RUN_USD = 1;
+const TOTAL_CAP_USD = 10;
+// Some models reason first and reject "reasoning disabled", so reasoning tokens share this budget; keep it roomy.
+const MAX_TOKENS = { answer: 2500, rebuttal: 2500, moderator: 3500 };
+const NOTE = "One question, interim, not a ranking.";
+const SECRET_REASON = "That looks like a key or password. Remove it and send again.";
+const SECRETS = [/sk-[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /github_pat_[A-Za-z0-9_]{20,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bbearer\s+[A-Za-z0-9._~+/-]{20,}/i, /\b(?:password|passwd|secret|api[_ -]?key)\s*[:=]\s*\S{6,}/i];
+
+const scanSecret = (text) => {
+  const t = String(text ?? "");
+  return [t, t.replace(/\s+/g, " ")].some((s) => SECRETS.some((re) => re.test(s)));
+};
+
+function planTurns({ answerers = [], rebutters = [], moderator }) {
+  const roles = [...answerers.map((m) => ["answer", m]), ...rebutters.map((m) => ["rebuttal", m]), ["moderator", moderator]];
+  return roles.map(([role, model], i) => { modelInfo(model); return { n: i + 1, role, model }; });
+}
+
+const transcript = (prior) => prior.filter((t) => t.text).map((t) => `[${t.role} by ${t.model}]\n${t.text}`).join("\n\n");
+
+function buildPrompt({ role, question, prior = [] }) {
+  const q = `Question:\n${question}`;
+  if (role === "answer") return `You are one model in a multi-model debate. ${q}\n\nAnswer directly in under 150 words. Say what you are unsure of.`;
+  if (role === "rebuttal") return `You are a rebutter in a multi-model debate. ${q}\n\nAnswers and rebuttals so far:\n${transcript(prior)}\n\nPick one specific claim from another model, say why it is wrong, weak or missing evidence, and give your better claim. Under 150 words. If nothing is wrong, say what you would add.`;
+  return `You are the moderator of a multi-model debate. ${q}\n\nFull transcript:\n${transcript(prior)}\n\nWrite a conclusion under 250 words: what the models agree on, what is disputed, what you would do next. Do not invent facts none of them gave. Then end with one JSON object, no other text after it, of up to 5 follow-up work items: {"intakes":[{"title":"short title","body":"what to do and why"}]}. Use {"intakes":[]} if there is nothing to do.`;
+}
+
+function worstCaseUsd(prompt, maxTokens, model) {
+  const m = modelInfo(model);
+  const inTok = Math.ceil(new TextEncoder().encode(prompt).length / 3);
+  return (inTok * m.input_per_mtok + maxTokens * m.output_per_mtok) / 1e6;
+}
+const costOf = (model, u) => { const m = modelInfo(model); return (u.input * m.input_per_mtok + u.output * m.output_per_mtok) / 1e6; };
+
+function findJson(text) {
+  const fence = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
+  const cands = fence ? [fence[1]] : [];
+  const at = text.indexOf('{"intakes"');
+  if (at >= 0) {
+    let depth = 0;
+    for (let i = at; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}" && --depth === 0) { cands.push(text.slice(at, i + 1)); break; }
+    }
+  }
+  return cands;
+}
+
+function parseIntakes(text) {
+  for (const c of findJson(String(text ?? ""))) {
+    try {
+      const list = JSON.parse(c).intakes;
+      if (!Array.isArray(list)) continue;
+      const intakes = list.filter((x) => x && typeof x.title === "string" && x.title.trim() && typeof x.body === "string" && x.body.trim())
+        .slice(0, 5).map((x) => ({ title: x.title.trim().slice(0, 120), body: x.body.trim().slice(0, 2000) }));
+      if (intakes.length) return { intakes, note: null };
+    } catch { /* try the next candidate */ }
+  }
+  return { intakes: [], note: "No intake drafts found in the moderator reply." };
+}
+
+const stripIntakes = (text) => text.replace(/```(?:json)?\s*\{[\s\S]*?"intakes"[\s\S]*?```/, "").replace(/\{"intakes"[\s\S]*$/, "").trim();
+
+async function callModel({ model, prompt, role, key, fetchImpl, timeoutMs, sleep, random, mayAttempt }) {
+  let attempts = 0;
+  let capBlocked = false;
+  const { response, failure } = await requestModel({
+    url: API, method: "POST", timeout_ms: timeoutMs,
+    headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: { model, max_tokens: MAX_TOKENS[role], messages: [{ role: "user", content: prompt }] },
+  }, {
+    sleep, random, onRetry() {},
+    transport(request) {
+      if (!mayAttempt(attempts)) {
+        capBlocked = true;
+        return { status: 0, body: null };
+      }
+      attempts++;
+      return fetchModelJson(request, fetchImpl);
+    },
+  });
+  const unknown = { usage: { input: 0, output: 0 }, unmetered: attempts };
+  if (capBlocked) return { ...unknown, error: "retry would exceed the spend cap", capBlocked };
+  if (failure) return { ...unknown, error: failure };
+  const { status, body } = response;
+  if (status < 200 || status >= 300) {
+    const why = String(body?.error?.message ?? "").replaceAll(key, "[key]").slice(0, 200);
+    return { ...unknown, error: `OpenRouter returned HTTP ${status}${why ? `: ${why}` : ""}` };
+  }
+  if (body === null) return { ...unknown, error: "reply was not JSON" };
+  const choice = body?.choices?.[0];
+  const input = body?.usage?.prompt_tokens;
+  const output = body?.usage?.completion_tokens;
+  const metered = [input, output].every(count => Number.isSafeInteger(count) && count >= 0);
+  const accounting = metered ? { usage: { input, output }, unmetered: attempts - 1 } : unknown;
+  const text = choice?.message?.content;
+  if (typeof text !== "string" || !text.trim()) return { ...accounting, error: "model reply had no text" };
+  if (choice.finish_reason === "length") return { ...accounting, error: "model reply was truncated at the output cap" };
+  return { ...accounting, text: text.replaceAll(key, "[key]") };
+}
+
+const STATE_OF = { answer: "answering", rebuttal: "rebutting", moderator: "moderating" };
+
+async function runDebate({ question, answerers = [], rebutters = [], moderator, key, fetchImpl = globalThis.fetch, capUsd = DEFAULT_RUN_USD,
+  spentUsd = 0, totalCapUsd = TOTAL_CAP_USD, onSpend = () => {}, onState = () => {}, onTurn = () => {}, id, date, timeoutMs = 30_000, sleep = delay, random = Math.random }) {
+  if (capUsd > MAX_RUN_USD) throw new Error(`cap ${capUsd} USD is over the per-run cap of ${MAX_RUN_USD}`);
+  const plan = planTurns({ answerers, rebutters, moderator });
+  const runId = id ?? `${date ?? "undated"}-debate-${Math.random().toString(36).slice(2, 8)}`;
+  const rec = { schema: "debate-run/1", id: runId, date: date ?? null, question: "", panel: { answerers, rebutters, moderator }, turns: [], conclusion: null,
+    conclusion_model: null, intakes: [], intake_note: null, total_usd: 0, cap_usd: capUsd, stopped: null, state: "done", reason: null, note: NOTE,
+    prices_as_of: [...new Set(plan.map((t) => modelInfo(t.model).as_of))].sort().join(",") };
+  const refuse = (reason) => { rec.state = "no"; rec.reason = reason; onState("no"); return rec; };
+  if (typeof question !== "string" || !question.trim()) return refuse("Tell me a question first.");
+  if (scanSecret(question)) { rec.question = "(hidden)"; return refuse(SECRET_REASON); }
+  rec.question = question.trim();
+  const prior = [];
+  let last = null;
+  let reservedUsd = 0;
+  for (const t of plan) {
+    const prompt = buildPrompt({ role: t.role, question: rec.question, prior });
+    const worst = worstCaseUsd(prompt, MAX_TOKENS[t.role], t.model);
+    const mayAttempt = attempts => {
+      const reserved = rec.total_usd + reservedUsd + (attempts + 1) * worst;
+      return reserved <= capUsd && spentUsd + reserved <= totalCapUsd;
+    };
+    if (!mayAttempt(0)) { rec.stopped = "cap"; break; }
+    if (STATE_OF[t.role] !== last) { last = STATE_OF[t.role]; onState(last); }
+    const started = Date.now();
+    const r = await callModel({ model: t.model, prompt, role: t.role, key, fetchImpl, timeoutMs, sleep, random, mayAttempt });
+    reservedUsd += r.unmetered * worst;
+    const cost = costOf(t.model, r.usage);
+    rec.total_usd += cost;
+    const turn = { n: t.n, role: t.role, model: t.model, text: r.text ?? null, error: r.error ?? null, usage: r.usage, cost_usd: cost, latency_ms: Date.now() - started };
+    if (r.unmetered) {
+      turn.cost_basis = "unknown";
+      turn.total_cost_usd = null;
+    }
+    rec.turns.push(turn);
+    if (cost > 0) onSpend({ date: date ?? null, run_id: runId, model: t.model, usd: cost, total_usd: spentUsd + rec.total_usd });
+    onTurn(turn);
+    if (r.text) prior.push({ role: t.role, model: t.model, text: r.text });
+    if (r.capBlocked) { rec.stopped = "cap"; break; }
+  }
+  const mod = rec.turns.find((t) => t.role === "moderator" && t.text);
+  if (mod) {
+    const parsed = parseIntakes(mod.text);
+    rec.conclusion = stripIntakes(mod.text) || mod.text;
+    rec.conclusion_model = mod.model;
+    rec.intakes = parsed.intakes;
+    rec.intake_note = parsed.note;
+  }
+  rec.state = rec.stopped || rec.turns.some((t) => t.error) || !rec.conclusion ? "partial" : "done";
+  if (rec.turns.some(turn => turn.cost_basis === "unknown")) {
+    rec.cost_basis = "unknown";
+    rec.total_cost_usd = null;
+  }
+  onState(rec.state);
+  return rec;
+}
+
+function validateRecord(r) {
+  const e = [];
+  if (!r || r.schema !== "debate-run/1") e.push("schema must be debate-run/1");
+  if (!r || typeof r.id !== "string") e.push("id missing");
+  if (!r || typeof r.question !== "string") e.push("question missing");
+  if (!r || !["done", "partial", "no"].includes(r.state)) e.push("state must be done, partial or no");
+  if (!r || !Array.isArray(r.turns)) e.push("turns must be a list");
+  else r.turns.forEach((t, i) => {
+    if (!["answer", "rebuttal", "moderator"].includes(t?.role)) e.push(`turn ${i} role`);
+    if (typeof t?.model !== "string") e.push(`turn ${i} model`);
+    if (typeof t?.cost_usd !== "number") e.push(`turn ${i} cost_usd`);
+    if (!t?.text && !t?.error) e.push(`turn ${i} has neither text nor error`);
+  });
+  if (!r || typeof r.total_usd !== "number") e.push("total_usd missing");
+  return e;
+}
+
+function createDebateRunner({ io }) {
+  const runs = new Map();
+  let n = 0;
+  return {
+    async submit(draft, { onState = () => {}, capUsd } = {}) {
+      const id = `${io.now?.() ?? "undated"}-debate-${++n}`;
+      const entry = { state: "queued", record: null };
+      runs.set(id, entry);
+      const set = (s) => { if (entry.state !== s) { entry.state = s; onState(s); } };
+      onState("queued");
+      entry.record = await runDebate({ ...draft, id, date: io.now?.() ?? null, key: io.key, fetchImpl: io.fetchImpl, capUsd: capUsd ?? io.capUsd ?? DEFAULT_RUN_USD,
+        spentUsd: io.spentUsd ?? 0, onSpend: io.onSpend, onState: set, sleep: io.sleep });
+      set(entry.record.state);
+      return id;
+    },
+    status: (id) => runs.get(id)?.state ?? "unknown",
+    record: (id) => runs.get(id)?.record ?? null,
+    result(id) {
+      const rec = runs.get(id)?.record;
+      if (!rec) return null;
+      if (rec.state === "no") return { state: "no", reason: rec.reason, disclaimer: NOTE };
+      return { state: rec.state, conclusion: rec.conclusion, intakes: rec.intakes, intake_note: rec.intake_note, total_usd: rec.total_usd,
+        failed_turns: rec.turns.filter((t) => t.error).map((t) => ({ n: t.n, model: t.model, error: t.error })),
+        stopped: rec.stopped,
+        assumed: ["One answer round, one rebuttal round, then the moderator", `Spend capped at $${rec.cap_usd} for this run`, `Prices from OpenRouter's list as of ${rec.prices_as_of}`],
+        disclaimer: NOTE };
+    },
+  };
+}
+
+// Team channel roster (docs/product/SPEC-TEAM-CHANNEL.md). Pure data: a teammate is one row, so adding a model or a person needs no engine change.
+// kind "ai" rows are called through OpenRouter; "human" rows are never called (people join in v2); "you" is whoever types.
+const ROSTER = [
+  { id: "you", name: "You", kind: "you", color: "#8E8E93", initials: "Y" },
+  { id: "claude", name: "Claude", kind: "ai", model: "anthropic/claude-sonnet-5.5", color: "#D97757", initials: "C",
+    persona: "You are the careful architect: you weigh trade-offs, name the risk, and give a clear recommendation." },
+  { id: "codex", name: "Codex", kind: "ai", model: "openai/gpt-5.3-codex", color: "#10A37F", initials: "Cx",
+    persona: "You are the builder: practical and specific, you think in files, tests and the smallest working step." },
+  { id: "gemini", name: "Gemini", kind: "ai", model: "google/gemini-4-hydrogen", color: "#4285F4", initials: "G",
+    persona: "You are the researcher: you bring context, comparisons and what the visuals would show." },
+  { id: "grok", name: "Grok", kind: "ai", model: "x-ai/grok-4.7", color: "#1C1C1E", initials: "Gk",
+    persona: "You are the contrarian: direct, a little wry, and quick to say when an idea is weak." },
+  { id: "qwen", name: "Qwen", kind: "ai", model: "qwen/qwen3.6-27b", color: "#6C4CE0", initials: "Q",
+    persona: "You are the cheap, fast worker: short answers, concrete numbers, no fluff." },
+];
+
+const aiMembers = (roster) => roster.filter((m) => m.kind === "ai");
+
+// Team channel engine (docs/product/SPEC-TEAM-CHANNEL.md). Pure and browser-safe, like the debate engine it reuses for prices, secret scan and the
+// worst-case check. A root message goes to the mentioned AI teammates; each replies in the thread. A reply that @mentions another teammate triggers it
+// once (hop 2); there is never a third hop and nobody replies twice to one post. Failed calls are shown, never retried. The key is never stored.
+
+
+
+const TAPBACKS = ["heart", "like", "dislike", "haha", "exclamation", "question"];
+const CHANNEL_MAX_TOKENS = 2000;
+const CHANNEL_NOTE = "Interim, one conversation, not a ranking.";
+const CHANNEL_SECRET_REASON = "That looks like a key or password. Remove it and send again.";
+const MENTION = /(?<![\w.])@([A-Za-z][\w-]*)/g;
+
+function lookup(roster, word) {
+  const w = word.toLowerCase();
+  return roster.find((m) => m.id.toLowerCase() === w || m.name.toLowerCase() === w);
+}
+
+// Explicit AI mentions only (ids, in order, no repeats), plus notes for names that cannot answer.
+function scanMentions(text, roster) {
+  const ai = roster.filter((m) => m.kind === "ai");
+  const ids = [];
+  const notes = [];
+  for (const [, word] of String(text ?? "").matchAll(MENTION)) {
+    if (word.toLowerCase() === "all") { ai.forEach((m) => ids.push(m.id)); continue; }
+    const m = lookup(roster, word);
+    if (m?.kind === "ai") ids.push(m.id);
+    else notes.push(m ? `@${word} is not an AI teammate` : `No teammate named @${word}`);
+  }
+  return { ids: [...new Set(ids)], notes };
+}
+
+function parseMentions(text, roster) {
+  const { ids, notes } = scanMentions(text, roster);
+  return { targets: ids.length ? ids : ["claude"], notes };
+}
+
+function buildThreadPrompt({ member, thread, roster }) {
+  const names = roster.filter((m) => m.kind !== "you").map((m) => m.name).join(", ");
+  const nameOf = (id) => roster.find((m) => m.id === id)?.name ?? id;
+  const lines = thread.filter((m) => m.text).map((m) => `[${nameOf(m.author_id)}${roster.find((r) => r.id === m.author_id)?.kind === "ai" ? " (AI)" : ""}] ${m.text}`);
+  return `You are ${member.name}, an AI teammate in a team chat with ${names}. ${member.persona ?? ""}\nReply as one chat message: plain text, under 80 words, no headings. You may @mention a teammate by name if you need them. Never pretend to be human.\n\nThis thread so far:\n${lines.join("\n")}\n\nWrite your reply as ${member.name}.`;
+}
+
+async function callOnce({ model, prompt, key, fetchImpl, timeoutMs, maxTokens = CHANNEL_MAX_TOKENS, signal }) {
+  const none = { input: 0, output: 0 };
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  if (signal) signal.aborted ? ctl.abort() : signal.addEventListener("abort", () => ctl.abort(), { once: true });
+  try {
+    const res = await fetchImpl(API, { method: "POST", signal: ctl.signal, headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }) });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const why = String(body?.error?.message ?? "").replaceAll(key, "[key]").slice(0, 200);
+      return { usage: none, error: `HTTP ${res.status}${why ? `: ${why}` : ""}` };
+    }
+    const usage = { input: body?.usage?.prompt_tokens ?? 0, output: body?.usage?.completion_tokens ?? 0 };
+    const choice = body?.choices?.[0];
+    const text = choice?.message?.content;
+    if (typeof text !== "string" || !text.trim()) return { usage, error: "model reply had no text" };
+    if (choice.finish_reason === "length") return { usage, error: "model reply was truncated at the output cap" };
+    return { usage, text: text.replaceAll(key, "[key]").trim() };
+  } catch {
+    return { usage: none, error: signal?.aborted ? "stopped" : "network error or timeout" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function createChannel({ roster, io = {}, capUsd = 1, totalCapUsd = TOTAL_CAP_USD, maxTurnsPerEvent = Infinity, eventCapUsd = Infinity, onEvent = () => {}, id, timeoutMs = 30_000 }) {
+  if (capUsd > MAX_RUN_USD) throw new Error(`cap ${capUsd} USD is over the per-run cap of ${MAX_RUN_USD}`);
+  const { fetchImpl = globalThis.fetch, key, now = () => null, onSpend = () => {}, spentUsd = 0 } = io;
+  const runId = id ?? `chan-${Math.random().toString(36).slice(2, 8)}`;
+  const msgs = [];
+  const state = { total: 0, stopped: null };
+  const emit = (type, extra) => onEvent({ type, ...extra });
+  const add = (m) => {
+    const msg = { id: `m${msgs.length + 1}`, author_id: "you", parent_id: null, reply_to: null, text: "", error: null, cost_usd: null, usage: null, hop: 0, reactions: {}, at: now(), ...m };
+    msgs.push(msg);
+    emit("message", { message: msg });
+    return msg;
+  };
+  const copy = (m) => ({ ...m, reactions: { ...m.reactions } });
+  const thread = (rootId) => msgs.filter((m) => m.id === rootId || m.parent_id === rootId).map(copy);
+
+  async function post(text, { parent_id = null } = {}) {
+    const clean = String(text ?? "").trim();
+    if (!clean) return { state: "no", reason: "Type a message first." };
+    if (scanSecret(clean)) return { state: "no", reason: CHANNEL_SECRET_REASON };
+    const parent = parent_id === null ? null : msgs.find((m) => m.id === parent_id);
+    if (parent_id !== null && !parent) return { state: "no", reason: "That thread does not exist." };
+    const rootId = parent ? parent.parent_id ?? parent.id : null;
+    const root = add({ author_id: "you", text: clean, parent_id: rootId, reply_to: parent?.id ?? null });
+    const threadId = rootId ?? root.id;
+    const { targets, notes } = parseMentions(clean, roster);
+    const queue = targets.map((t) => ({ id: t, hop: 1, trigger: root.id }));
+    const asked = new Set(targets);
+    let failed = false;
+    let turns = 0;
+    let eventUsd = 0;
+    while (queue.length) {
+      const { id: memberId, hop, trigger } = queue.shift();
+      const member = roster.find((m) => m.id === memberId);
+      if (turns >= maxTurnsPerEvent) {
+        state.stopped = "turns";
+        add({ author_id: "system", text: `Stopped at the turn limit of ${maxTurnsPerEvent} replies for one message.`, parent_id: threadId, hop });
+        failed = true;
+        break;
+      }
+      const prompt = buildThreadPrompt({ member, thread: thread(threadId), roster });
+      const worst = worstCaseFor(prompt, CHANNEL_MAX_TOKENS, member);
+      if (state.total + worst > capUsd || eventUsd + worst > eventCapUsd || spentUsd + state.total + worst > totalCapUsd) {
+        state.stopped = "cap";
+        add({ author_id: "system", text: "Stopped at the spend cap. No more replies were requested.", parent_id: threadId, hop });
+        failed = true;
+        break;
+      }
+      emit("typing", { member_id: memberId });
+      const r = await callOnce({ model: member.model, prompt, key, fetchImpl, timeoutMs });
+      const cost = costFor(member, r.usage);
+      state.total += cost;
+      eventUsd += cost;
+      turns += 1;
+      if (cost > 0) onSpend({ run_id: runId, model: member.model, usd: cost, total_usd: spentUsd + state.total });
+      add({ author_id: memberId, parent_id: threadId, reply_to: trigger, text: r.text ?? "", error: r.error ?? null, cost_usd: cost, usage: r.usage, hop });
+      emit("typing-end", { member_id: memberId });
+      if (r.error) { failed = true; continue; }
+      if (hop === 1) {
+        const replyId = msgs[msgs.length - 1].id;
+        for (const next of scanMentions(r.text, roster).ids) {
+          if (!asked.has(next)) { asked.add(next); queue.push({ id: next, hop: 2, trigger: replyId }); }
+        }
+      }
+    }
+    return { state: failed ? "partial" : "done", notes };
+  }
+
+  function react(messageId, memberId, kind) {
+    const m = msgs.find((x) => x.id === messageId);
+    if (!m) throw new Error(`no such message: ${messageId}`);
+    if (!TAPBACKS.includes(kind)) throw new Error(`not a tapback: ${kind}`);
+    if (m.reactions[memberId] === kind) delete m.reactions[memberId];
+    else m.reactions[memberId] = kind;
+    emit("reaction", { message: copy(m) });
+  }
+
+  const record = () => ({ schema: "channel-run/1", id: runId, date: now(), roster: roster.map(({ id: i, name, kind, model }) => ({ id: i, name, kind, model: model ?? null })),
+    messages: msgs.map(copy), total_usd: state.total, cap_usd: capUsd, stopped: state.stopped, note: CHANNEL_NOTE });
+  return { post, react, thread, messages: () => msgs.map(copy), record };
+}
+
+function validateChannelRecord(r) {
+  const errs = [];
+  if (r?.schema !== "channel-run/1") errs.push("schema must be channel-run/1");
+  if (!Array.isArray(r?.roster) || !r.roster.length) errs.push("roster missing");
+  if (typeof r?.total_usd !== "number") errs.push("total_usd must be a number");
+  if (!/not a ranking/i.test(r?.note ?? "")) errs.push("note must say not a ranking");
+  if (!Array.isArray(r?.messages)) return [...errs, "messages missing"];
+  r.messages.forEach((m, i) => {
+    for (const f of ["id", "author_id", "text"]) if (typeof m?.[f] !== "string") errs.push(`message ${i}: ${f} must be a string`);
+    if (m?.cost_usd !== null && typeof m?.cost_usd !== "number") errs.push(`message ${i}: cost_usd must be a number or null`);
+    if (m?.error !== null && typeof m?.error !== "string") errs.push(`message ${i}: error must be a string or null`);
+  });
+  return errs;
+}
+
+// Participants: the one flexible roster shared by the desk chat, the team channel and the arena. A participant is a config entry (who, which model,
+// a role hint, an honest capability card, a price) that you can add, remove, edit or switch on and off per conversation. Pure and browser-safe: storage is
+// passed in. Capability cards are self-declared and unverified until a run observes them. No keys live here, and secret-looking text is refused.
+
+
+
+
+const PARTICIPANT_SCHEMA = "participant/1";
+const PARTICIPANTS_FILE = "participants/1";
+const PARTICIPANT_PALETTE = ["#D97757", "#10A37F", "#4285F4", "#6C4CE0", "#C2410C", "#0F766E", "#B4377A", "#4D7C0F"];
+const CARD_FIELDS = ["strengths", "limits", "hand_off"];
+const PARTICIPANT_SECRET = "That looks like a key or password. Remove it and try again.";
+const DEFAULT_CARDS = {
+  claude: { strengths: ["Architecture and trade-offs", "Careful reasoning over long context"], limits: ["Cannot see your screen or UI here", "Can be wordy"], hand_off: ["Gemini for visual checks"] },
+  codex: { strengths: ["Reading and writing code", "Small, concrete build steps"], limits: ["Weak at open-ended product judgment", "Cannot see the UI"], hand_off: ["Claude for design calls"] },
+  gemini: { strengths: ["Reading images and screenshots", "Very long context", "Research with sources"], limits: ["Plans can be shallow", "May state guesses as facts"], hand_off: ["Claude for architecture"] },
+  grok: { strengths: ["Spotting weak ideas fast", "Plain-spoken second opinions"], limits: ["Can be glib", "Less careful with details"], hand_off: ["Codex for code"] },
+  qwen: { strengths: ["Cheap bulk work", "Short, concrete answers"], limits: ["Smaller model: can miss subtle issues", "Cannot see the UI"], hand_off: ["Claude for hard reasoning"] },
+};
+
+function defaultParticipants() {
+  return ROSTER.filter((m) => m.kind === "ai").map((m) => {
+    const c = CATALOG[m.model];
+    return { schema: PARTICIPANT_SCHEMA, id: m.id, name: m.name, kind: "ai", provider: "openrouter", model: m.model, color: m.color, initials: m.initials, persona: m.persona,
+      capability: { ...DEFAULT_CARDS[m.id], evidence: "self-declared" }, price: { input_per_mtok: c.input_per_mtok, output_per_mtok: c.output_per_mtok, as_of: c.as_of, source: c.source } };
+  });
+}
+
+const pSlug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+const pHash = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+function normalizeParticipant(raw, { existingIds = [] } = {}) {
+  const errors = [];
+  const r = raw ?? {};
+  const kind = r.kind ?? "ai";
+  if (!["ai", "human"].includes(kind)) errors.push("kind must be ai or human");
+  const name = String(r.name ?? "").trim();
+  if (!name || name.length > 40) errors.push("name is required, at most 40 characters");
+  const ai = kind === "ai";
+  if (ai && (r.provider ?? "openrouter") !== "openrouter") errors.push("provider must be openrouter for now");
+  if (ai && !/^[A-Za-z0-9._-]+\/[A-Za-z0-9._:-]+$/.test(String(r.model ?? ""))) errors.push("model must look like provider/model-name");
+  const persona = String(r.persona ?? "").trim();
+  if (persona.length > 300) errors.push("role hint is at most 300 characters");
+  const cap = r.capability ?? {};
+  const card = { evidence: cap.evidence === "observed" ? "observed" : "self-declared" };
+  for (const f of CARD_FIELDS) {
+    const list = (cap[f] ?? []).map((x) => String(x).trim()).filter(Boolean);
+    if (list.length > 5) errors.push(`${f}: at most 5 items`);
+    if (list.some((x) => x.length > 120)) errors.push(`${f}: each item at most 120 characters`);
+    card[f] = list;
+  }
+  let price = null;
+  if (r.price) {
+    const p = r.price;
+    const okNum = (n) => typeof n === "number" && n >= 0 && n <= 1000;
+    if (!okNum(p.input_per_mtok) || !okNum(p.output_per_mtok) || !/^\d{4}-\d{2}-\d{2}$/.test(p.as_of ?? "") || !String(p.source ?? "").trim()) errors.push("price needs input and output per million tokens (0 to 1000), an as_of date and a source");
+    else price = { input_per_mtok: p.input_per_mtok, output_per_mtok: p.output_per_mtok, as_of: p.as_of, source: String(p.source).trim() };
+  }
+  if (scanSecret(JSON.stringify([name, persona, card, r.model ?? ""]))) errors.push(PARTICIPANT_SECRET);
+  if (r.color !== undefined && !/^#[0-9a-f]{6}$/i.test(r.color)) errors.push("color must look like #1a2b3c");
+  if (errors.length) throw Object.assign(new Error(errors.join("; ")), { errors });
+  const base = r.id ? pSlug(r.id) : pSlug(ai ? String(r.model).split("/")[1] : name) || "member";
+  let id = base, n = 2;
+  while (existingIds.includes(id) || id === "you") id = `${base}-${n++}`;
+  const words = name.split(/\s+/);
+  return { schema: PARTICIPANT_SCHEMA, id, name, kind, provider: ai ? "openrouter" : null, model: ai ? r.model : null, color: r.color ?? PARTICIPANT_PALETTE[pHash(name) % PARTICIPANT_PALETTE.length],
+    initials: (r.initials ?? (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2))).slice(0, 3), persona, capability: card, price };
+}
+
+function parseModelsList(json) {
+  const out = [];
+  for (const m of Array.isArray(json?.data) ? json.data : []) {
+    const input = Number(m?.pricing?.prompt), output = Number(m?.pricing?.completion);
+    if (typeof m?.id !== "string" || !Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) continue;
+    out.push({ id: m.id, name: typeof m.name === "string" ? m.name : m.id, input_per_mtok: Math.round(input * 1e12) / 1e6, output_per_mtok: Math.round(output * 1e12) / 1e6, context: m.context_length ?? null });
+  }
+  return out;
+}
+
+function toArenaCatalog(entries) {
+  const models = {};
+  for (const e of entries) if (e.kind === "ai" && e.price) models[e.model] = { provider: "openrouter", input_per_mtok: e.price.input_per_mtok, output_per_mtok: e.price.output_per_mtok, source: e.price.source, as_of: e.price.as_of };
+  return { schema: "model-catalog/1", note: "Built from the shared participants list. Models without a price are left out; the arena never plans with an unpriced model.", models };
+}
+
+function createParticipantStore({ storage, key = "arena.participants.v1" }) {
+  const fresh = () => ({ custom: [], removed: [], edits: {}, disabled: [], convs: {} });
+  let st = fresh();
+  try { st = { ...fresh(), ...JSON.parse(storage.getItem(key) ?? "{}") }; } catch { st = fresh(); }
+  const save = () => storage.setItem(key, JSON.stringify(st));
+  const defaults = defaultParticipants();
+  const all = () => [...defaults.filter((d) => !st.removed.includes(d.id)), ...st.custom].map((e) => ({ ...e, ...(st.edits[e.id] ?? {}) }));
+  const get = (id) => all().find((e) => e.id === id);
+  const need = (id) => { const e = get(id); if (!e) throw new Error(`No such participant: ${id}`); return e; };
+  const enabledFor = (conv, id) => st.convs[conv]?.[id] ?? !st.disabled.includes(id);
+  const aiOn = (conv) => all().filter((e) => e.kind === "ai" && enabledFor(conv, e.id)).length;
+  const list = () => all().map((e) => ({ ...e, enabled: !st.disabled.includes(e.id) }));
+
+  function add(raw) {
+    const e = normalizeParticipant(raw, { existingIds: [...all().map((x) => x.id), ...defaults.map((d) => d.id)] });
+    st.custom.push(e); save(); return { ...e, enabled: true };
+  }
+  function remove(id) {
+    need(id);
+    if (defaults.some((d) => d.id === id)) st.removed.push(id); else st.custom = st.custom.filter((e) => e.id !== id);
+    delete st.edits[id]; st.disabled = st.disabled.filter((x) => x !== id);
+    for (const c of Object.values(st.convs)) delete c[id];
+    save();
+  }
+  function update(id, patch) {
+    const cur = need(id);
+    const next = normalizeParticipant({ ...cur, ...patch, id }, { existingIds: [] });
+    const { id: _id, schema: _s, ...fields } = next;
+    st.edits[id] = fields; save(); return get(id);
+  }
+  function setEnabled(id, on) {
+    const e = need(id);
+    if (!on && e.kind === "ai" && aiOn("\u0000") <= 1 && enabledFor("\u0000", id)) throw new Error("Keep at least one model on.");
+    st.disabled = st.disabled.filter((x) => x !== id); if (!on) st.disabled.push(id); save();
+  }
+  function toggleFor(conv, id) {
+    const e = need(id); const now = enabledFor(conv, id);
+    if (now && e.kind === "ai" && aiOn(conv) <= 1) throw new Error("Keep at least one model on.");
+    (st.convs[conv] ??= {})[id] = !now; save();
+  }
+  const activeFor = (conv) => [ROSTER.find((m) => m.kind === "you"), ...all().filter((e) => enabledFor(conv, e.id))];
+  function exportJson() { return JSON.stringify({ schema: PARTICIPANTS_FILE, custom: st.custom, removed: st.removed, edits: st.edits, disabled: st.disabled }, null, 2); }
+  function importJson(text) {
+    if (scanSecret(text)) throw new Error(PARTICIPANT_SECRET);
+    let doc; try { doc = JSON.parse(text); } catch { throw new Error("That file is not valid JSON."); }
+    if (doc?.schema !== PARTICIPANTS_FILE) throw new Error("That is not a participants file.");
+    const ids = defaults.map((d) => d.id), custom = [];
+    for (const raw of doc.custom ?? []) { const e = normalizeParticipant(raw, { existingIds: [...ids, ...custom.map((c) => c.id)] }); custom.push(e); }
+    st = { ...fresh(), custom, removed: (doc.removed ?? []).filter((x) => ids.includes(x)), edits: doc.edits ?? {}, disabled: doc.disabled ?? [] };
+    save();
+  }
+  return { list, add, remove, update, setEnabled, toggleFor, activeFor, enabledFor, resetConv: (conv) => { delete st.convs[conv]; save(); }, restoreDefaults: () => { st.removed = []; save(); }, exportJson, importJson };
+}
+
+// Tiny safe markdown parser for the desk chat (DSK-14). Pure: text in, plain node trees out. The page builds DOM with textContent, so a reply can never
+// inject HTML or script; raw tags stay visible text, and only http(s) links become links.
+const INLINE = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((\S+?)\))/g;
+
+function parseInline(text) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    if (m.index > last) out.push({ type: "text", text: text.slice(last, m.index) });
+    if (m[2] !== undefined) out.push({ type: "bold", text: m[2] });
+    else if (m[3] !== undefined) out.push({ type: "code", text: m[3] });
+    else if (/^https?:\/\//i.test(m[5])) out.push({ type: "link", text: m[4], href: m[5] });
+    else out.push({ type: "text", text: m[4] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ type: "text", text: text.slice(last) });
+  return out;
+}
+
+function parseMarkdown(src) {
+  const blocks = [];
+  const lines = String(src ?? "").replace(/\r\n?/g, "\n").split("\n");
+  let para = [];
+  const flush = () => { if (para.length) { blocks.push({ type: "paragraph", inline: parseInline(para.join("\n")) }); para = []; } };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^```/.test(line)) {
+      flush();
+      const body = [];
+      while (++i < lines.length && !/^```/.test(lines[i])) body.push(lines[i]);
+      blocks.push({ type: "codeblock", text: body.join("\n") });
+    } else if (/^#{1,3}\s+/.test(line)) {
+      flush(); blocks.push({ type: "heading", inline: parseInline(line.replace(/^#{1,3}\s+/, "")) });
+    } else if (/^\s*[-*]\s+/.test(line)) {
+      flush();
+      const items = [];
+      for (; i < lines.length && /^\s*[-*]\s+/.test(lines[i]); i++) items.push(parseInline(lines[i].replace(/^\s*[-*]\s+/, "")));
+      i--; blocks.push({ type: "list", items });
+    } else if (!line.trim()) flush();
+    else para.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+// Desk chat engine (docs/product/SPEC-DESK-CHAT.md). Pure and browser-safe. One ask goes to every AI model in parallel; each writes a full answer and a
+// summary of at most 220 characters; one peer round of short comments follows. Feature flags switch on experiments (blank roles, self-routing,
+// self-managing, anonymized names). Everything a model claims is logged as a quote, never scored as fact. Interim, one conversation, not a ranking.
+
+
+
+
+const DEFAULT_FLAGS = { peer_round: true, capability_notes: true, explore_more: true, deference_log: true, blank_roles: false, self_manage: false, self_route: false, anonymize: false, peer_full: false };
+const DESK_NOTE = "Interim, one conversation, not a ranking. Role and deference lines are quotes of what a model said, not facts.";
+const SUMMARY_MAX = 220;
+const PLAN_MAX = 600;
+const ANSWER_TOKENS = 2500;
+const SMALL_TOKENS = 2000;
+const DESK_ROUTER_MODEL = "qwen/qwen3.6-27b";
+
+function cutAt(text, max) {
+  const t = String(text ?? "").trim();
+  if (t.length <= max) return { text: t, cut: false };
+  const head = t.slice(0, max - 1);
+  const at = head.lastIndexOf(" ");
+  return { text: (at > max / 2 ? head.slice(0, at) : head).trimEnd() + "…", cut: true };
+}
+
+function parseDeskReply(raw) {
+  const text = String(raw ?? "");
+  const marks = [...text.matchAll(/^(FULL|SUMMARY|ROLE|NOTES):[ \t]*/gim)];
+  const sec = {};
+  marks.forEach((m, i) => { sec[m[1].toUpperCase()] ??= text.slice(m.index + m[0].length, marks[i + 1]?.index ?? text.length).trim(); });
+  const full = sec.FULL ?? sec.SUMMARY ?? text.trim();
+  const fallback = sec.SUMMARY === undefined;
+  const s = cutAt(fallback ? full : sec.SUMMARY, SUMMARY_MAX);
+  return { full, summary: s.text, summary_cut: s.cut, fallback, role: sec.ROLE ?? null, notes: sec.NOTES ?? null };
+}
+
+const deskJson = (text) => { const m = /\{[\s\S]*\}/.exec(String(text ?? "")); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } };
+
+function createDesk({ roster, io = {}, flags = {}, id, capUsd = null, tokenBudget = 6000, timeoutMs = 60_000, routerModel = DESK_ROUTER_MODEL, onEvent = () => {} }) {
+  const { fetchImpl = globalThis.fetch, now = () => null, onSpend = () => {} } = io; // io.key is read at each call, so the page can change it
+  const fl = { ...DEFAULT_FLAGS, ...flags };
+  // The roster may be a function, read at every ask, so people can be added, removed or switched off between questions.
+  let ai = [], people = [];
+  const known = new Map();
+  const runId = id ?? `desk-${Math.random().toString(36).slice(2, 8)}`;
+  const alias = new Map();
+  const refresh = () => {
+    people = typeof roster === "function" ? roster() : roster;
+    ai = people.filter((m) => m.kind === "ai");
+    for (const m of ai) { known.set(m.id, m); if (!alias.has(m.id)) alias.set(m.id, `Model ${alias.size < 26 ? String.fromCharCode(65 + alias.size) : alias.size + 1}`); }
+  };
+  refresh();
+  const tag = (mid) => (fl.anonymize ? alias.get(mid) ?? mid : known.get(mid)?.name ?? mid);
+  const resolve = (word) => { const w = String(word ?? "").toLowerCase(); return ai.find((m) => m.id.toLowerCase() === w || tag(m.id).toLowerCase() === w || m.name.toLowerCase() === w) ?? null; };
+  const turns = [];
+  const state = { total: 0, committed: 0, stopped: null, ctl: null };
+  const redact = (t) => { const s = String(t ?? "").replaceAll(io.key ?? "\u0000", "[key]"); return scanSecret(s) ? "[hidden: this looked like a key or password]" : s; };
+
+  async function call(turn, member, prompt, maxTokens) {
+    const worst = worstCaseFor(prompt, maxTokens, member);
+    if (capUsd !== null && state.committed + worst > capUsd) { state.stopped = "cap"; return { usage: { input: 0, output: 0 }, error: "stopped at the spend cap", cost: 0 }; }
+    state.committed += worst;
+    const started = Date.now();
+    const r = await callOnce({ model: member.model, prompt, key: io.key, fetchImpl, timeoutMs, maxTokens, signal: state.ctl.signal });
+    const cost = costFor(member, r.usage);
+    state.committed += cost - worst; state.total += cost; turn.cost_usd += cost;
+    if (cost > 0) onSpend({ run_id: runId, model: member.model, usd: cost, total_usd: state.total });
+    return { ...r, text: r.text === undefined ? undefined : redact(r.text), cost, latency_ms: Date.now() - started };
+  }
+
+  function history(memberId) {
+    const blocks = turns.filter((t) => t.cards.some((c) => !c.error)).map((t) => {
+      const mine = t.cards.find((c) => c.member_id === memberId && !c.error);
+      const others = t.cards.filter((c) => c.member_id !== memberId && !c.error).map((c) => `${tag(c.member_id)}: ${c.summary}`);
+      return `User: ${t.question}\n${mine ? `Your full answer: ${mine.full}\n` : ""}Others' summaries:\n${others.join("\n")}`;
+    });
+    const size = (b) => Math.ceil(new TextEncoder().encode(b.join("\n\n")).length / 3);
+    while (blocks.length && size(blocks) > tokenBudget) blocks.shift();
+    return blocks.length ? `Earlier in this conversation:\n${blocks.join("\n\n")}\n\n` : "";
+  }
+
+  const hasCards = () => ai.some((x) => x.capability);
+  const whoIsHere = () => ai.filter((x) => x.capability).map((x) => {
+    const c = x.capability; const hand = !fl.anonymize && c.hand_off?.length ? ` Hands off to: ${c.hand_off.join("; ")}.` : "";
+    return `- ${tag(x.id)}: good at ${(c.strengths ?? []).join("; ") || "unstated"}. Cannot: ${(c.limits ?? []).join("; ") || "unstated"}.${hand}`;
+  }).join("\n");
+  const answerPrompt = (m, question) => [
+    `[desk:answer] You are ${tag(m.id)}, one of ${ai.length} AI models (${ai.map((x) => tag(x.id)).join(", ")}) answering the same question in one shared window.`,
+    fl.blank_roles ? "No one assigned you a role. Work out the role you naturally fit for this question and say it." : (m.persona ?? ""),
+    fl.capability_notes && hasCards() ? `\nWho is here (self-declared cards, not verified):\n${whoIsHere()}` : "",
+    `\n${history(m.id)}Question: ${question}\n\nReply in exactly this format, each label at the start of a line:\nFULL: your complete answer (markdown allowed)\nSUMMARY: the same answer in at most ${SUMMARY_MAX} characters`,
+    fl.blank_roles ? "ROLE: one line, the role you are taking here" : "",
+    fl.capability_notes ? "NOTES: one line, honestly: what you are best at here, what you cannot do here (for example you cannot see the UI), and which teammate should take any part you cannot. Do not flatter anyone." : "",
+  ].filter(Boolean).join("\n");
+
+  const shown = (c) => `${tag(c.member_id)}: ${fl.peer_full ? c.full : c.summary}`;
+  const peerPrompt = (m, cards) => `[desk:peer] You are ${tag(m.id)}. Other models answered the same question:\n${cards.filter((c) => c.member_id !== m.id).map(shown).join("\n\n")}\n\nWrite one short comment on the others' answers: agree, disagree, add, or hand a part to someone better suited. At most ${SUMMARY_MAX} characters. Start with COMMENT:`;
+
+  async function ask(text) {
+    const question = String(text ?? "").trim();
+    if (!question) return { state: "no", reason: "Type a question first." };
+    if (scanSecret(question)) return { state: "no", reason: "That looks like a key or password. Remove it and send again." };
+    refresh();
+    if (!ai.length) return { state: "no", reason: "Add at least one model first." };
+    if (state.ctl && !state.ctl.signal.aborted && state.busy) return { state: "no", reason: "Still answering. Press Stop first." };
+    state.busy = true; state.ctl = new AbortController(); state.stopped = null;
+    const turn = { n: turns.length + 1, question, cards: [], comments: [], router: null, votes: [], convener: null, plan: null, deferences: [], cost_usd: 0, stopped: null };
+    turns.push(turn);
+    const update = (phase) => onEvent({ type: "update", phase, turn });
+    update("start");
+    try {
+      let answerers = ai;
+      if (fl.self_route) {
+        const r = await call(turn, ai.find((m) => m.model === routerModel) ?? ai[0], `[desk:route] Pick who should answer this question in full: the one to three models best suited. Models: ${ai.map((m) => tag(m.id)).join(", ")}.${hasCards() ? `\nWho is here (self-declared cards, not verified):\n${whoIsHere()}` : ""}\nQuestion: ${question}\nReply with JSON only: {"picks":["name"]}`, SMALL_TOKENS);
+        const picks = [...new Set((deskJson(r.text)?.picks ?? []).map((p) => resolve(p)).filter(Boolean))];
+        turn.router = picks.length ? { picks: picks.map((m) => m.id), fallback: false } : { picks: ai.map((m) => m.id), fallback: true };
+        answerers = picks.length ? picks : ai;
+        update("route");
+      }
+      await Promise.all(answerers.map(async (m) => {
+        const r = await call(turn, m, answerPrompt(m, question), ANSWER_TOKENS);
+        const p = r.text === undefined ? {} : parseDeskReply(r.text);
+        const card = { member_id: m.id, name: m.name, color: m.color, initials: m.initials, full: r.error ? "" : p.full, summary: r.error ? "" : p.summary, summary_cut: !!p.summary_cut, fallback: !!p.fallback, role_claim: p.role ?? null, notes: p.notes ?? null,
+          error: r.error ?? null, cost_usd: r.cost, price_assumed: priceFor(m).assumed, usage: r.usage, latency_ms: r.latency_ms ?? 0 };
+        turn.cards.push(card);
+        update("card");
+      }));
+      turn.cards.sort((a, b) => ai.findIndex((m) => m.id === a.member_id) - ai.findIndex((m) => m.id === b.member_id));
+      const good = () => turn.cards.filter((c) => !c.error);
+      if (fl.peer_round && good().length && !state.ctl.signal.aborted) {
+        const speakers = ai.filter((m) => !turn.cards.some((c) => c.member_id === m.id && c.error));
+        turn.comments = (await Promise.all(speakers.map(async (m) => {
+          const r = await call(turn, m, peerPrompt(m, good()), SMALL_TOKENS);
+          if (r.error) return null;
+          const c = cutAt(r.text.replace(/^COMMENT:\s*/i, ""), SUMMARY_MAX);
+          update("comment");
+          return { member_id: m.id, name: m.name, color: m.color, initials: m.initials, text: c.text, cut: c.cut };
+        }))).filter(Boolean);
+      }
+      if (fl.deference_log && turn.comments.length && !state.ctl.signal.aborted) {
+        const lines = [...turn.comments.map((c) => ({ who: c.member_id, text: c.text })), ...turn.cards.filter((c) => c.notes).map((c) => ({ who: c.member_id, text: c.notes }))];
+        const r = await call(turn, ai.find((m) => m.model === routerModel) ?? ai[0], `[desk:judge] Below are short quotes from AI models. List each place where one model explicitly defers to another or hands its part over. Quote the exact words; never paraphrase.\n${lines.map((l) => `${tag(l.who)}: ${l.text}`).join("\n")}\nReply with JSON only: {"deferences":[{"from":"name","to":"name","quote":"exact words"}]}`, SMALL_TOKENS);
+        const list = deskJson(r.text)?.deferences;
+        turn.deferences = (Array.isArray(list) ? list : []).filter((d) => d && typeof d.quote === "string" && d.quote && d.from && d.to && lines.some((l) => l.text.includes(d.quote)))
+          .map((d) => ({ from: d.from, to: d.to, quote: d.quote }));
+        update("judge");
+      }
+      if (fl.self_manage && good().length && !state.ctl.signal.aborted) {
+        const board = [...good().map((c) => `${tag(c.member_id)} answered: ${c.summary}`), ...turn.comments.map((c) => `${tag(c.member_id)} commented: ${c.text}`)].join("\n");
+        turn.votes = await Promise.all(ai.map(async (m) => {
+          const r = await call(turn, m, `[desk:vote] You are ${tag(m.id)}. The team answered this question: ${question}\n${board}\nName one teammate (not yourself) to convene the team and write the plan. Reply with JSON only: {"vote":"name"}`, SMALL_TOKENS);
+          const v = resolve(deskJson(r.text)?.vote);
+          return { member_id: m.id, vote: v && v.id !== m.id ? v.id : null };
+        }));
+        const tally = new Map();
+        turn.votes.forEach((v) => v.vote && tally.set(v.vote, (tally.get(v.vote) ?? 0) + 1));
+        const top = Math.max(0, ...tally.values());
+        const convener = ai.find((m) => tally.get(m.id) === top && top > 0) ?? ai[0];
+        turn.convener = convener.id;
+        const r = await call(turn, convener, `[desk:plan] You are ${tag(convener.id)}, chosen by your teammates to convene. Question: ${question}\n${board}\nWrite one plan message: who does what next, at most ${PLAN_MAX} characters. Start with PLAN:`, SMALL_TOKENS);
+        turn.plan = r.error ? null : cutAt(r.text.replace(/^PLAN:\s*/i, ""), PLAN_MAX).text;
+        update("plan");
+      }
+    } finally {
+      turn.stopped = state.stopped ?? (state.ctl.signal.aborted ? "user" : null);
+      state.busy = false;
+    }
+    update("done");
+    return { state: turn.stopped || turn.cards.some((c) => c.error) ? "partial" : "done", stopped: turn.stopped, turn };
+  }
+
+  const stop = () => { if (state.busy) state.ctl.abort(); };
+  const record = () => ({ schema: "desk-run/1", id: runId, date: now(), flags: fl, roster: people.map(({ id: i, name, kind, model }) => ({ id: i, name, kind, model: model ?? null })),
+    anonymized: fl.anonymize ? [...alias].map(([id, a]) => ({ id, alias: a })) : [], turns: JSON.parse(JSON.stringify(turns)), total_usd: state.total, note: DESK_NOTE });
+  return { ask, stop, conversation: () => turns, record, flags: fl };
+}
+
+function validateDeskRecord(r) {
+  const errs = [];
+  if (r?.schema !== "desk-run/1") errs.push("schema must be desk-run/1");
+  if (!Array.isArray(r?.roster) || !r.roster.length) errs.push("roster missing");
+  if (typeof r?.total_usd !== "number") errs.push("total_usd must be a number");
+  if (!/not a ranking/i.test(r?.note ?? "")) errs.push("note must say not a ranking");
+  if (!Array.isArray(r?.turns)) return [...errs, "turns missing"];
+  r.turns.forEach((t, i) => {
+    if (typeof t?.n !== "number") errs.push(`turn ${i}: n must be a number`);
+    if (typeof t?.question !== "string") errs.push(`turn ${i}: question must be a string`);
+    if (!Array.isArray(t?.cards)) errs.push(`turn ${i}: cards missing`);
+    if (typeof t?.cost_usd !== "number") errs.push(`turn ${i}: cost_usd must be a number`);
+  });
+  return errs;
+}
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+let storage; try { localStorage.setItem("arena.probe", "1"); storage = localStorage; } catch { storage = memStore(); }
+const store = createParticipantStore({ storage });
+const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+let convId = newId();
+const activeAI = () => store.activeFor(convId).filter((m) => m.kind === "ai");
+const member = (id) => store.list().find((m) => m.id === id) ?? { name: id, color: "#8E8E93", initials: "?" };
+const avatar = (id, cls, info) => { const m = info ?? member(id); const a = el("div", `av ${cls ?? ""}`.trim(), m.initials); a.style.background = m.color; a.setAttribute("aria-hidden", "true"); return a; };
+const FLAGS = [
+  ["peer_round", "Comment round", "After the summaries, each model adds one short comment on the others.", false],
+  ["capability_notes", "Honest notes", "Each model says what it is good at, what it cannot do here, and who should take that part.", false],
+  ["deference_log", "Deference log", "A judge call quotes any place a model defers to another. Quotes only, never scores.", false],
+  ["blank_roles", "Choose their own roles", "No personas. Each model names its own role from the question alone.", true],
+  ["self_route", "Pick who answers", "One quick call picks the best-suited models to answer in full; the rest only comment.", true],
+  ["self_manage", "Vote a team lead", "The models vote for one teammate to convene and write a plan.", true],
+  ["anonymize", "Anonymous names", "Models appear as Model A, B, C so brand bias cannot sway them.", true],
+  ["peer_full", "Peers read full answers", "Commenters see full answers, not only summaries.", true],
+];
+const flagState = { ...DEFAULT_FLAGS };
+const io = { fetchImpl: (...a) => fetch(...a), key: "", now: () => new Date().toISOString(), onSpend: () => {} };
+const IDEAS = ["Should we cache rendered frames or render on each phone?", "What is the riskiest assumption in a family photo app?", "Help me plan a two-week trip to Charleston, WV."];
+const HIST = "arena.history.v1";
+const seen = new Set();
+let jump = false, convs = [], cur = null, desk = null, busy = false, sessionUsd = 0, expanded = new Set(), phase = "";
+
+function load() { try { convs = JSON.parse(localStorage.getItem(HIST) ?? "[]"); } catch { convs = []; } }
+function save() { try { localStorage.setItem(HIST, JSON.stringify(convs.slice(0, 30))); } catch { convs = convs.slice(0, 10); } }
+
+function md(container, text) {
+  for (const b of parseMarkdown(text)) {
+    let n;
+    if (b.type === "codeblock") { n = el("pre"); n.append(el("code", "", b.text)); }
+    else if (b.type === "list") { n = el("ul"); for (const it of b.items) { const li = el("li"); inline(li, it); n.append(li); } }
+    else { n = el(b.type === "heading" ? "h3" : "p"); inline(n, b.inline); }
+    container.append(n);
+  }
+}
+function inline(parent, nodes) {
+  for (const n of nodes) {
+    if (n.type === "bold") parent.append(el("strong", "", n.text));
+    else if (n.type === "code") parent.append(el("code", "", n.text));
+    else if (n.type === "link") { const a = el("a", "", n.text); a.href = n.href; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); }
+    else parent.append(document.createTextNode(n.text));
+  }
+}
+
+function cardFor(turn, c) {
+  const card = el("article", `card${c.error ? " err" : ""}`); card.append(avatar(c.member_id, "", c));
+  if (!seen.has(`${turn.n}:${c.member_id}:${cur?.title}`)) { seen.add(`${turn.n}:${c.member_id}:${cur?.title}`); card.classList.add("fresh"); }
+  const body = el("div", "body"); const who = el("div", "who", turn.anon ? turn.anon[c.member_id] : c.name ?? c.member_id); 
+  if (c.role_claim) who.append(el("span", "role", c.role_claim));
+  body.append(who);
+  if (c.error) { body.append(el("p", "sum", `Could not answer: ${c.error}`)); card.append(body); return card; }
+  const sum = el("p", "sum"); sum.dataset.testid = "summary"; sum.textContent = c.summary; body.append(sum);
+  const id = `${turn.n}:${c.member_id}`;
+  if ((c.full && c.full.trim() !== c.summary) || c.notes) {
+    const full = el("div", "full"); full.id = `full-${turn.n}-${c.member_id}`; full.hidden = !expanded.has(id); md(full, c.full && c.full.trim() !== c.summary ? c.full : ""); if (c.notes) full.append(el("p", "notes", `“${c.notes}”`));
+    const more = el("button", "more"); more.type = "button"; more.setAttribute("aria-expanded", String(expanded.has(id))); more.setAttribute("aria-controls", full.id);
+    more.append(el("span", "", "Explore more "), el("span", "chev", "›"));
+    more.addEventListener("click", () => { const open = full.hidden; full.hidden = !open; more.setAttribute("aria-expanded", String(open)); open ? expanded.add(id) : expanded.delete(id); });
+    body.append(more, full);
+  }
+  card.append(body); return card;
+}
+
+function pendingCard(id) { const card = el("article", "card pending"); card.append(avatar(id)); const b = el("div", "body"); b.append(el("div", "who", member(id).name), el("div", "line"), el("div", "line"), el("div", "line")); card.append(b); return card; }
+
+function turnView(t, live) {
+  const sec = el("section", "turn"); sec.append(el("div", "ask", t.question));
+  const board = el("div", "board");
+  const label = (id) => t.anon?.[id] ?? t.cards.find((c) => c.member_id === id)?.name ?? member(id).name;
+  if (t.router) board.append(el("div", "routed", `Router asked ${t.router.picks.map((i) => label(i)).join(", ")} to answer in full${t.router.fallback ? " (router reply unreadable, so everyone answered)" : ""}.`));
+  t.cards.forEach((c) => board.append(cardFor(t, c)));
+  if (live) { const waiting = (t.router?.picks ?? activeAI().map((m) => m.id)).filter((id) => !t.cards.some((c) => c.member_id === id)); waiting.forEach((id) => board.append(pendingCard(id))); }
+  if (t.comments.length) {
+    board.append(el("div", "section", "Round of comments"));
+    const list = el("div", "peers");
+    for (const c of t.comments) { const r = el("div", "peer"); r.append(avatar(c.member_id, "", c)); const tx = el("div"); tx.append(el("b", "", `${t.anon?.[c.member_id] ?? c.name ?? c.member_id} `), document.createTextNode(c.text)); r.append(tx); list.append(r); }
+    board.append(list);
+  }
+  for (const d of t.deferences) board.append(el("div", "defer", `${d.from} deferred to ${d.to}: “${d.quote}”`));
+  if (t.plan) board.append(el("div", "plan", `Plan from ${label(t.convener)}: ${t.plan}`));
+  sec.append(board);
+  if (!live) sec.append(el("div", "meta", `${t.cards.filter((c) => !c.error).length} of ${t.cards.length} answered · $${t.cost_usd.toFixed(4)}${t.cards.some((c) => c.price_assumed) ? " · some prices assumed" : ""}`));
+  return sec;
+}
+
+function render() {
+  refreshCount();
+  const thread = $("thread"); const sc = $("scroll");
+  const keep = sc.scrollTop;
+  thread.replaceChildren();
+  const turns = cur?.record?.turns ?? desk?.conversation() ?? [];
+  if (!turns.length) {
+    const e = el("div"); e.id = "empty";
+    const st = el("div", "stack"); activeAI().forEach((m) => st.append(avatar(m.id, "", m))); e.append(st, el("h1", "", "Ask everyone."), el("p", "", "One question goes to every model. Each answers in a line, and you can open the full answer. Switch on experiments to watch them organize themselves."));
+    const ideas = el("div", "ideas"); IDEAS.forEach((i) => { const b = el("button", "", i); b.type = "button"; b.addEventListener("click", () => { $("ask").value = i; $("ask").focus(); autosize(); }); ideas.append(b); });
+    e.append(ideas);
+    if (!io.key.trim()) { const kb = el("div", "keybox"); const k2 = el("input"); k2.type = "password"; k2.id = "key2"; k2.autocomplete = "off"; k2.placeholder = "Paste your OpenRouter key to start"; k2.setAttribute("aria-label", "OpenRouter key");
+      k2.addEventListener("input", () => { setKey(k2.value); $("key").value = k2.value; }); kb.append(k2, el("small", "", "Stays in this window and goes only to openrouter.ai.")); e.append(kb); }
+    thread.append(e);
+  } else turns.forEach((t, i) => thread.append(turnView(t, busy && !cur?.record && i === turns.length - 1)));
+  const blank = !turns.length;
+  $("key").style.display = blank && !io.key.trim() ? "none" : "";
+  $("title").textContent = cur?.title ?? "New chat";
+  $("spend").textContent = `Spent $${sessionUsd.toFixed(4)} this session`;
+  $("send").className = busy ? "send stop" : "send"; $("send").textContent = busy ? "■" : "↑"; $("send").setAttribute("aria-label", busy ? "Stop" : "Send"); $("send").disabled = !busy && !$("ask").value.trim();
+  $("hint").textContent = phase || "Models can be wrong. One conversation, interim, not a ranking.";
+  renderHistory();
+  const last = thread.querySelector(".turn:last-child");
+  if (jump && last) { sc.scrollTop = last.offsetTop - 8; jump = false; } else sc.scrollTop = keep;
+}
+
+function renderHistory() {
+  const h = $("history"); h.replaceChildren();
+  if (!convs.length) return;
+  h.append(el("h2", "", "Recent"));
+  for (const c of convs) { const b = el("button", "conv", c.title); b.type = "button"; b.setAttribute("aria-current", String(c === cur)); b.addEventListener("click", () => { open(c); drawer(false); }); h.append(b); }
+}
+
+const PHASES = { start: "Asking every model…", route: "Router chose who answers…", card: "Answers arriving…", comment: "Comments arriving…", judge: "Checking for deference…", plan: "Plan written." };
+function newDesk() {
+  const thisConv = convId; desk = createDesk({ roster: () => store.activeFor(thisConv), io, flags: { ...flagState }, id: `desk-${Date.now().toString(36)}`, onEvent: (e) => { if (e.type === "update") { phase = PHASES[e.phase] ?? phase; if (e.phase === "done") phase = ""; if (e.phase === "start" || e.phase === "card") e.turn.anon = anonOf(); render(); } } });
+  return desk;
+}
+const anonOf = () => (flagState.anonymize && desk ? Object.fromEntries(desk.record().anonymized.map((a) => [a.id, a.alias])) : null);
+function open(c) { cur = c; convId = c.convId ?? (c.convId = newId()); if (!c.record) { desk = c.desk; } render(); }
+function fresh() { if (busy) return; cur = null; desk = null; convId = newId(); expanded = new Set(); phase = ""; render(); $("ask").focus(); }
+
+async function send(text) {
+  if (busy) return;
+  const q = text.trim(); if (!q) return;
+  if (!io.key.trim()) { phase = "Add your OpenRouter key in the sidebar first."; render(); if (matchMedia("(max-width:800px)").matches) drawer(true); $("key").focus(); return; }
+  if (!cur || cur.record) { desk = newDesk(); cur = { title: cutAt(q, 44).text, desk, record: null, convId }; convs.unshift(cur); }
+  jump = true; busy = true; phase = "Asking every model…"; $("ask").value = ""; autosize(); render();
+  const r = await desk.ask(q).catch((e) => ({ state: "no", reason: `Could not send: ${e.message}` }));
+  busy = false; phase = r.state === "no" ? r.reason : r.stopped === "user" ? "Stopped. Answers that arrived are kept." : r.stopped === "cap" ? "Stopped at the spend cap." : "";
+  if (r.state === "no" && !desk.conversation().length) { convs = convs.filter((c) => c !== cur); cur = null; desk = null; $("ask").value = q; autosize(); }
+  sessionUsd = convs.reduce((a, c) => a + (c.desk ? c.desk.record().total_usd : c.record?.total_usd ?? 0), 0);
+  try { save2(); } catch {}
+  render();
+}
+function save2() { localStorage.setItem(HIST, JSON.stringify(convs.slice(0, 30).map((c) => ({ title: c.title, record: c.record ?? c.desk?.record() })))); }
+
+function buildPanel() {
+  const p = $("panel"); p.replaceChildren();
+  const h = el("h2", "", "Experiments"); h.id = "panel-title"; p.append(h, el("p", "sub", "Applies to the next question. The record keeps what each model claimed, as quotes, not facts."));
+  for (const [id, name, desc, exp] of FLAGS) {
+    const row = el("div", "flag"); const lab = el("label"); lab.htmlFor = `flag-${id}`; const b = el("b", "", name); lab.append(b, el("span", "", desc));
+    const cb = el("input"); cb.type = "checkbox"; cb.id = `flag-${id}`; cb.checked = flagState[id]; cb.addEventListener("change", () => { flagState[id] = cb.checked; if (desk) desk.flags[id] = cb.checked; });
+    row.append(lab, cb); p.append(row);
+  }
+  const dl = el("button", "iconbtn", "Download record"); dl.type = "button"; dl.style.marginTop = "10px"; dl.id = "download";
+  dl.addEventListener("click", () => { const rec = cur?.record ?? cur?.desk?.record(); if (!rec) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" })); a.download = `${rec.id}.json`; a.click(); });
+  p.append(dl);
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+const money = (n) => `$${Number(n.toFixed(3))}`;
+let editing = null, modelList = null, peopleNote = "";
+function refreshCount() { const n = activeAI().length; $("peoplebtn").textContent = `People · ${n}`; }
+function fail(e) { peopleNote = e?.errors ? e.errors.join(" ") : (e?.message ?? String(e)); }
+async function loadModels() {
+  if (modelList) return modelList;
+  const r = await fetch("https://openrouter.ai/api/v1/models"); if (!r.ok) throw new Error("Could not load the OpenRouter model list.");
+  modelList = parseModelsList(await r.json()); return modelList;
+}
+function personRow(m) {
+  const row = el("div", "person"); row.append(avatar(m.id, "", m));
+  const main = el("div", "main");
+  if (editing === m.id) { main.append(editForm(m)); row.append(main); return row; }
+  main.append(el("div", "nm", m.name), el("div", "mid", m.kind === "ai" ? m.model : "Person"));
+  if (m.persona) main.append(el("p", "hint", m.persona));
+  if (m.kind === "ai") {
+    const c = m.capability ?? {}; const bits = [];
+    if (c.strengths?.length) bits.push(`Good at: ${c.strengths.join(", ")}`);
+    if (c.limits?.length) bits.push(`Cannot: ${c.limits.join(", ")}`);
+    if (c.hand_off?.length) bits.push(`Hands off to: ${c.hand_off.join(", ")}`);
+    main.append(el("p", "cardline", bits.length ? bits.join(" · ") : "Cannot: not declared yet"));
+    main.append(el("span", "tag", m.price ? "Self-declared, unverified" : "Self-declared, unverified · price unknown, assumed high"));
+  }
+  const acts = el("div", "acts");
+  const on = el("input", "on"); on.type = "checkbox"; on.checked = store.activeFor(convId).some((x) => x.id === m.id); on.setAttribute("aria-label", `${m.name} in this chat`);
+  on.addEventListener("change", () => { try { store.toggleFor(convId, m.id); peopleNote = ""; } catch (e) { fail(e); } buildPeople(); refreshCount(); render(); });
+  const ed = el("button", "edit", "Edit"); ed.type = "button"; ed.addEventListener("click", () => { editing = m.id; buildPeople(); $("edit-persona")?.focus(); });
+  const rm = el("button", "remove", "Remove"); rm.type = "button"; rm.setAttribute("aria-label", `Remove ${m.name}`);
+  rm.addEventListener("click", () => { try { if (m.kind === "ai" && store.list().filter((x) => x.kind === "ai").length <= 1) throw new Error("Keep at least one model."); store.remove(m.id); peopleNote = ""; } catch (e) { fail(e); } buildPeople(); refreshCount(); render(); });
+  acts.append(on, ed, rm); row.append(main, acts); return row;
+}
+function editForm(m) {
+  const f = el("form"); const c = m.capability ?? {};
+  const field = (id, label, value, area) => { const l = el("label", "", label); l.htmlFor = id; const i = el(area ? "textarea" : "input"); i.id = id; i.value = value; if (area) i.rows = 2; f.append(l, i); };
+  field("edit-name", "Name", m.name); field("edit-persona", "Role hint", m.persona ?? "", true);
+  field("edit-strengths", "Good at (comma separated)", (c.strengths ?? []).join(", "));
+  field("edit-limits", "Cannot (comma separated)", (c.limits ?? []).join(", "));
+  field("edit-handoff", "Hands off to (comma separated)", (c.hand_off ?? []).join(", "));
+  const r = el("div", "row2"); const s = el("button", "", "Save"); s.type = "button"; s.id = "edit-save"; const x = el("button", "", "Cancel"); x.type = "button"; x.id = "edit-cancel"; r.append(s, x); f.append(r);
+  const list = (id) => $(id).value.split(",").map((v) => v.trim()).filter(Boolean);
+  s.addEventListener("click", () => {
+    try { store.update(m.id, { name: $("edit-name").value.trim(), persona: $("edit-persona").value.trim(), capability: { strengths: list("edit-strengths"), limits: list("edit-limits"), hand_off: list("edit-handoff"), evidence: "self-declared" } }); editing = null; peopleNote = ""; } catch (e) { fail(e); }
+    buildPeople(); render();
+  });
+  x.addEventListener("click", () => { editing = null; peopleNote = ""; buildPeople(); });
+  f.addEventListener("submit", (e) => e.preventDefault());
+  return f;
+}
+function addModel(raw) { try { store.add(raw); peopleNote = ""; } catch (e) { fail(e); } buildPeople(); refreshCount(); render(); }
+async function renderResults() {
+  const box = $("results"); const q = $("find").value.trim(); box.replaceChildren(); if (!q) return;
+  let found = [];
+  try { const all = await loadModels(); const lq = q.toLowerCase(); found = all.filter((m) => m.id.toLowerCase().includes(lq) || m.name.toLowerCase().includes(lq)).slice(0, 8); } catch (e) { fail(e); $("people-note").textContent = peopleNote; }
+  if ($("find").value.trim() !== q) return;
+  box.replaceChildren();
+  for (const m of found) {
+    const r = el("div", "result"); const t = el("div", "t", `${m.name} · ${m.id} · ${money(m.input_per_mtok)} / ${money(m.output_per_mtok)} per M tokens`);
+    const b = el("button", "add", "Add"); b.type = "button"; b.setAttribute("aria-label", `Add ${m.name}`);
+    b.addEventListener("click", () => addModel({ name: m.name.replace(/^[^:]+:\s*/, ""), model: m.id, provider: "openrouter", price: { input_per_mtok: m.input_per_mtok, output_per_mtok: m.output_per_mtok, as_of: today(), source: "OpenRouter models list" } }));
+    r.append(t, b); box.append(r);
+  }
+  if (/^[\w.-]+\/[\w.:-]+$/.test(q) && !found.some((m) => m.id === q)) {
+    const b = el("button", "typed", `Add “${q}” (price unknown)`); b.type = "button";
+    b.addEventListener("click", () => addModel({ name: q.split("/")[1], model: q, provider: "openrouter" })); box.append(b);
+  }
+}
+function buildPeople() {
+  const p = $("people"); p.replaceChildren();
+  const h = el("h2", "", "People"); h.id = "people-title";
+  p.append(h, el("p", "sub", "Who is in this chat. Switching someone off here only affects this chat; Remove takes them out everywhere."));
+  store.list().forEach((m) => p.append(personRow(m)));
+  p.append(el("div", "sec", "Add a model"));
+  const f = el("input"); f.id = "find"; f.type = "search"; f.placeholder = "Search OpenRouter, or type provider/model"; f.setAttribute("aria-label", "Find a model"); f.autocomplete = "off";
+  f.addEventListener("input", renderResults);
+  const res = el("div"); res.id = "results"; p.append(f, res);
+  const note = el("p"); note.id = "people-note"; note.setAttribute("role", "status"); note.textContent = peopleNote; p.append(note);
+  const foot = el("div", "foot2");
+  const mk = (id, text, fn) => { const b = el("button", "iconbtn", text); b.type = "button"; b.id = id; b.addEventListener("click", fn); return b; };
+  const imp = el("input"); imp.type = "file"; imp.accept = "application/json"; imp.hidden = true; imp.id = "import-file";
+  imp.addEventListener("change", async () => { try { store.importJson(await imp.files[0].text()); peopleNote = ""; } catch (e) { fail(e); } buildPeople(); refreshCount(); render(); });
+  foot.append(
+    mk("restore", "Restore built-in models", () => { store.restoreDefaults(); peopleNote = ""; buildPeople(); refreshCount(); render(); }),
+    mk("export", "Export", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: "application/json" })); a.download = "participants.json"; a.click(); }),
+    mk("import", "Import", () => imp.click()), imp);
+  p.append(foot);
+}
+function people(open) {
+  const p = $("people"); if (open) { panel(false); buildPeople(); } p.hidden = !open; $("peoplebtn").setAttribute("aria-expanded", String(open));
+  if (open) (p.querySelector("input.on") ?? p.querySelector("button"))?.focus(); else $("peoplebtn").focus();
+}
+$("peoplebtn").addEventListener("click", () => people($("people").hidden));
+
+function autosize() { const t = $("ask"); t.style.height = "auto"; t.style.height = `${Math.min(t.scrollHeight, 200)}px`; $("send").disabled = !busy && !t.value.trim(); }
+$("ask").addEventListener("input", autosize);
+$("ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); if (busy) desk.stop(); else send($("ask").value); });
+const keychain = window.__TAURI__?.core; let keyTimer = null;
+function setKey(v) { io.key = v; if (keychain) { clearTimeout(keyTimer); keyTimer = setTimeout(() => keychain.invoke("key_set", { value: v.trim() }).catch(() => {}), 400); } }
+$("key").addEventListener("input", () => setKey($("key").value));
+if (keychain) keychain.invoke("key_get").then((k) => { if (k) { io.key = k; $("key").value = k; render(); } }).catch(() => {});
+$("new").addEventListener("click", () => { fresh(); drawer(false); });
+const mobile = matchMedia("(max-width:800px)");
+function drawer(open) { document.body.classList.toggle("drawer", open); $("menu").setAttribute("aria-expanded", String(open)); $("side").inert = mobile.matches && !open; }
+$("menu").addEventListener("click", () => drawer(!document.body.classList.contains("drawer")));
+$("scrim").addEventListener("click", () => drawer(false)); mobile.addEventListener("change", () => drawer(false));
+function panel(open) { const p = $("panel"); if (open && !$("people").hidden) { $("people").hidden = true; $("peoplebtn").setAttribute("aria-expanded", "false"); } p.hidden = !open; $("flagsbtn").setAttribute("aria-expanded", String(open)); if (open) p.querySelector("input")?.focus(); else $("flagsbtn").focus(); }
+$("flagsbtn").addEventListener("click", () => panel($("panel").hidden));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("panel").hidden) panel(false); if (!$("people").hidden) people(false); drawer(false); } if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); fresh(); } });
+drawer(false); load(); convs = convs.map((c) => ({ title: c.title, desk: null, record: c.record })); buildPanel(); render();
+</script>
+</body>
+</html>
