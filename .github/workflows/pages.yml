@@ -23,11 +23,26 @@ jobs:
           enablement: true
       # Deploy only the public site, not HANDOFF.md, CLAUDE.md, tools/ or .claude/ (WEB-M4.1)
       - name: Stage site files
+        env:
+          GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
         run: |
           mkdir _site
-          cp -r *.html assets demo try robots.txt sitemap.xml CNAME LICENSE _site/
+          cp -r *.html assets demo try testing robots.txt sitemap.xml CNAME LICENSE _site/
           # Energy Scanner is off the portfolio (Chase, Nov 25): keep its source, do not serve it
           rm -rf _site/demo/energy-scanner
+          # Unlisted preview (Chase, Dec 13): the browser key comes from a repo secret at deploy time, never from the repo
+          if [ -z "$GOOGLE_MAPS_BROWSER_KEY" ]; then
+            echo "::warning::GOOGLE_MAPS_BROWSER_KEY secret not set: the unlisted testing preview is skipped"
+            rm -rf _site/testing
+          else
+          python3 - <<'PY'
+          import os, pathlib
+          f = pathlib.Path("_site/testing/city-over-time/index.html")
+          t = f.read_text()
+          assert t.count("KEYPLACEHOLDER_REPLACE_ME") == 1
+          f.write_text(t.replace("KEYPLACEHOLDER_REPLACE_ME", os.environ["GOOGLE_MAPS_BROWSER_KEY"]))
+          PY
+          fi
           for f in HANDOFF.md CLAUDE.md tools .claude .github; do test ! -e "_site/$f"; done
       - uses: actions/upload-pages-artifact@v4
         with:
