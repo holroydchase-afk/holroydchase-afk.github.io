@@ -16,7 +16,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 ## Test
-`site-checks.yml` runs on every pull request: it regenerates the pages and fails if the committed HTML differs (`git diff --exit-code`), runs `tools/check_site.py`, and checks for broken internal links and for claude.ai links, which do not belong in a public repo. The energy scanner demo has its own test (`node tools/test_energy_demo.mjs`).
+`site-checks.yml` runs on every pull request, every push to `main`, and every Monday (or by hand from the Actions tab): it regenerates the pages and fails if the committed HTML differs (`git diff --exit-code`), runs `tools/check_site.py`, and checks for broken internal links and for claude.ai links, which do not belong in a public repo. The energy scanner demo has its own test (`node tools/test_energy_demo.mjs`).
 
 ## How it is laid out
 - `tools/build.py`: all page content and the generator. Edit copy here, not in the generated `*.html`.

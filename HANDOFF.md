@@ -10,6 +10,8 @@ blockers: []
 -->
 
 
+**Showcase readiness (Dec 15, PR open, waits for Chase's go):** Showcase readiness: weekly CI, README/LICENSE/SECURITY checked (Dec 15). `site-checks.yml` also runs Mondays 09:17 UTC and on demand; `check_weekly_ci` in `tools/check_site.py` fails without it. CONTRIBUTING gets "How changes land", README's Test line names the weekly run. Home copy untouched. Open for Chase: `main` has no branch protection or ruleset, so "PR only" is a convention until one is on.
+
 **Unlisted testing area (Chase, Dec 12: "send it all to unlisted links ... chaseholroyd/testing/blah"):** `testing/` is now served (added to the Pages staging copy in `.github/workflows/pages.yml`), every page there carries `noindex, nofollow`, no sitemap entry, no link from the site. First page: `/testing/scoreboard/`, the Raleigh forecast scoreboard preview (generated from the Abundance Town repo's `forecasts/site/build-page.mjs`; embeds the locked ledger and verifies its hash chain in the browser; public City of Raleigh aggregates only). Regenerate it there and copy `index.html` here.
 
 **Unlisted desk chat page (Chase, Dec 12 standing go for unlisted previews):** `demo/desk/index.html` serves at chaseholroyd.com/demo/desk/ once merged. Copy of `apps/desk/index.html` from the private abundance-town repo (built by `tools/build-desk-page.mjs`) plus the `noindex,nofollow` meta line; re-add it on re-copy. Same rules: one file, no outside loads, key typed in the tab, not in the sitemap, linked from nowhere; `check_debate_unlisted` covers it. Not checked: a real phone, real model replies, the live deploy.
