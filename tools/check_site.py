@@ -597,10 +597,20 @@ def check_debate_unlisted(failures):
                 failures.append(f"{other.name}: must not link to the unlisted {name} page")
 
 
+def check_weekly_ci(failures):
+    """Site checks also run every Monday and on demand, so a quiet showcase repo never goes red unseen (Dec 15)."""
+    wf = (ROOT / ".github/workflows/site-checks.yml").read_text()
+    if not re.search(r"^ {2}schedule:\s*\n\s*-\s*cron:\s*['\"]17 9 \* \* 1['\"]", wf, re.M):
+        failures.append("site-checks.yml: no weekly schedule (cron '17 9 * * 1')")
+    if not re.search(r"^ {2}workflow_dispatch:", wf, re.M):
+        failures.append("site-checks.yml: no workflow_dispatch trigger")
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
           check_home, check_currently_building, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
-          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag, check_debate_unlisted]
+          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag, check_debate_unlisted,
+          check_weekly_ci]
 
 
 def main():
