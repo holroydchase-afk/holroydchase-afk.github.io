@@ -1014,7 +1014,7 @@ if __name__ == "__main__":
     sitemap_line = "" if NOINDEX else f"Sitemap: {SITE}/sitemap.xml\n"
     # AI training and answer bots are shut out (Chase, Oct 26). Well-behaved bots obey; it isn't a lock.
     ai_block = "".join(f"User-agent: {bot}\n" for bot in AI_BOTS) + "Disallow: /\n\n"
-    (ROOT / "robots.txt").write_text(f"{ai_block}User-agent: *\nAllow: /\n{sitemap_line}", encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"{ai_block}User-agent: *\nAllow: /\nDisallow: /testing/\n{sitemap_line}", encoding="utf-8")
     (ROOT / "try").mkdir(exist_ok=True)
     for key in DEMOS:
         if key in HIDDEN_DEMOS:

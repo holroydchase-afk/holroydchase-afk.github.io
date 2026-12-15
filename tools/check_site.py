@@ -579,7 +579,7 @@ def check_hero_fx_flag(failures):
 
 def check_debate_unlisted(failures):
     """The debate chat and team channel pages (Chase, Dec 10 and 12) are unlisted: noindex, no key, no outside scripts, not in the sitemap, linked from no page."""
-    for name in ("debate", "channel"):
+    for name in ("debate", "channel", "desk"):
         page = ROOT / "demo" / name / "index.html"
         if not page.exists():
             continue

@@ -33,7 +33,7 @@ jobs:
           # Unlisted preview (Chase, Dec 13): the browser key comes from a repo secret at deploy time, never from the repo
           if [ -z "$GOOGLE_MAPS_BROWSER_KEY" ]; then
             echo "::warning::GOOGLE_MAPS_BROWSER_KEY secret not set: the unlisted testing preview is skipped"
-            rm -rf _site/testing
+            rm -rf _site/testing/city-over-time
           else
           python3 - <<'PY'
           import os, pathlib
