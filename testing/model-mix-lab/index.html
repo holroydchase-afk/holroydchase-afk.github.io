@@ -9,7 +9,7 @@ function json(o,s){return new Response(JSON.stringify(o),{status:s||200,headers:
 function stream(lines,gap,keep){var enc=new TextEncoder(),i=0;return new Response(new ReadableStream({start:function(c){(function next(){if(i>=lines.length){if(!keep)c.close();return}c.enqueue(enc.encode(JSON.stringify(lines[i++])+"\n"));setTimeout(next,gap)})()}}),{status:200,headers:{'content-type':'application/x-ndjson'}})}
 var enc=new TextEncoder(),traceCtl=[],liveN=0,pastEv=[];
 (function(){var by={};D.live.rows.forEach(function(r){(by[r.run]=by[r.run]||[]).push(r)});
- D.live.runs.forEach(function(x,i){var id=x[0];pastEv.push({type:'trace',run:id,traceId:id,dryRun:false,rows:by[id]||[],session:{id:id,title:'First run '+id.split('-').pop()+(x[1]==='done'?' (passed)':' (failed its checks)'),startedAt:new Date(Date.UTC(2026,11,15,12,i)).toISOString(),past:true}})})})();
+ D.live.runs.forEach(function(x,i){var id=x[0];pastEv.push({type:'trace',run:id,traceId:id,dryRun:false,rows:by[id]||[],session:{id:id,title:'First run '+id.split('-').pop(),note:x[1]==='done'?'Passed':'Failed its checks',startedAt:new Date(Date.UTC(2026,11,15,12,i)).toISOString(),past:true}})})})();
 function traceStream(){return new Response(new ReadableStream({start:function(c){traceCtl.push(c);pastEv.forEach(function(e){c.enqueue(enc.encode(JSON.stringify(e)+"\n"))})}}),{status:200,headers:{'content-type':'application/x-ndjson'}})}
 function pushLive(kind){liveN++;var base=D.trace.filter(function(e){return e.type==='trace'&&e.rows&&e.rows.length}).pop()||{rows:[]};var id='demo-'+kind+'-'+liveN;
  var ev={type:'trace',run:id,traceId:id,dryRun:true,rows:base.rows,session:{id:id,title:(kind==='plan'?'Plan ':'Question ')+liveN+' (demo)',startedAt:new Date().toISOString(),past:false}};
@@ -66,6 +66,6 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/testing/model-mix-lab/_expo/static/js/web/index-f7f7a21425b52013c6f0439615462ca1.js" defer></script>
+  <script src="/testing/model-mix-lab/_expo/static/js/web/index-87854028043d4388f02494981657a6c5.js" defer></script>
 </body>
 </html>
