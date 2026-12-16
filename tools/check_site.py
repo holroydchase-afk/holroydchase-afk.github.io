@@ -7,6 +7,9 @@ email address or phone number in it.
 """
 import pathlib
 import re
+import shutil
+import subprocess
+import tempfile
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -597,10 +600,57 @@ def check_debate_unlisted(failures):
                 failures.append(f"{other.name}: must not link to the unlisted {name} page")
 
 
+def check_folded_site(failures):
+    """Stage the Pages artifact and compare existing routes with the pre-fold allowlist."""
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+    step = re.search(r"^      - name: Stage site files\n        run: \|\n((?:^          .*\n)+)", workflow, re.M)
+    if not step:
+        failures.append("pages.yml: no site staging script found")
+        return
+
+    with tempfile.TemporaryDirectory() as temp:
+        scratch = pathlib.Path(temp)
+        for source in ROOT.iterdir():
+            if source.name != "_site":
+                if source.name == ".git":
+                    continue
+                target = scratch / source.name
+                if source.is_dir():
+                    shutil.copytree(source, target, symlinks=True)
+                else:
+                    shutil.copy2(source, target)
+
+        stage = subprocess.run(
+            ["bash", "-ec", step[1]], cwd=scratch, capture_output=True, text=True
+        )
+        if stage.returncode:
+            failures.append(f"Pages staging failed: {stage.stderr.strip()}")
+            return
+
+        def snapshot(path):
+            return {
+                file.relative_to(path).as_posix(): file.read_bytes()
+                for file in path.rglob("*") if file.is_file()
+            }
+
+        baseline = scratch / "baseline"
+        files = "*.html assets demo try testing robots.txt sitemap.xml CNAME LICENSE"
+        subprocess.run(
+            ["bash", "-ec", f"mkdir baseline; cp -r {files} baseline/; rm -rf baseline/demo/energy-scanner"],
+            cwd=scratch, check=True,
+        )
+        shipped = snapshot(scratch / "_site")
+        existing = {path: content for path, content in shipped.items() if not path.startswith("hero-backgrounds/")}
+        if existing != snapshot(baseline):
+            failures.append("Pages staging changed existing paths or added paths outside /hero-backgrounds/")
+        if "hero-backgrounds/index.html" not in shipped:
+            failures.append("Pages staging does not serve /hero-backgrounds/")
+
+
 CHECKS = [check_head, check_images, check_root_links, check_sitemap,
           check_no_contact_details, check_deploy_allowlist, check_no_third_party_loads, check_scoreboard,
           check_home, check_currently_building, check_make_your_own, check_uniform, check_banned_headline, check_building_counts,
-          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag, check_debate_unlisted]
+          check_building_pills, check_headings_and_skip_link, check_hero_fx_flag, check_debate_unlisted, check_folded_site]
 
 
 def main():

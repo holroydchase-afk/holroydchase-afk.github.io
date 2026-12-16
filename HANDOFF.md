@@ -419,3 +419,7 @@ The real apps are Claude artifacts. The demos are snapshots of them, so they dri
 
 ## Repo best-practices pass (2026-11-25), part 2
 - Done: added SUPPORT.md and a "How this is built" AI-use line to the README (GitHub, Linux Foundation and Syracuse checklists; see studio-agents docs/repo-standards.md).
+
+## Folded site sources (#130)
+
+The public fruit-palettes and hero-backgrounds repositories live under `lab/` with their Git history. Pages stages the hero demo HTML and script at the existing `/hero-backgrounds/` route. The Open Arms site files are under `lab/websites/` as source, with photo references and assets excluded. The staging check compares all previously deployed paths and bytes and verifies the hero demo route. The PR waits for Chase's go because merging to main deploys the site.
