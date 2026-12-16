@@ -7,8 +7,15 @@ var D={"config": {"note": "Generated from platform.config.yaml by tools/config-f
 var cfg=JSON.parse(JSON.stringify(D.config));var realFetch=window.fetch.bind(window);
 function json(o,s){return new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json'}})}
 function stream(lines,gap,keep){var enc=new TextEncoder(),i=0;return new Response(new ReadableStream({start:function(c){(function next(){if(i>=lines.length){if(!keep)c.close();return}c.enqueue(enc.encode(JSON.stringify(lines[i++])+"\n"));setTimeout(next,gap)})()}}),{status:200,headers:{'content-type':'application/x-ndjson'}})}
+var enc=new TextEncoder(),traceCtl=[],liveN=0,pastEv=[];
+(function(){var by={};D.live.rows.forEach(function(r){(by[r.run]=by[r.run]||[]).push(r)});
+ D.live.runs.forEach(function(x,i){var id=x[0];pastEv.push({type:'trace',run:id,traceId:id,dryRun:false,rows:by[id]||[],session:{id:id,title:'First run '+id.split('-').pop()+(x[1]==='done'?' (passed)':' (failed its checks)'),startedAt:new Date(Date.UTC(2026,11,15,12,i)).toISOString(),past:true}})})})();
+function traceStream(){return new Response(new ReadableStream({start:function(c){traceCtl.push(c);pastEv.forEach(function(e){c.enqueue(enc.encode(JSON.stringify(e)+"\n"))})}}),{status:200,headers:{'content-type':'application/x-ndjson'}})}
+function pushLive(kind){liveN++;var base=D.trace.filter(function(e){return e.type==='trace'&&e.rows&&e.rows.length}).pop()||{rows:[]};var id='demo-'+kind+'-'+liveN;
+ var ev={type:'trace',run:id,traceId:id,dryRun:true,rows:base.rows,session:{id:id,title:(kind==='plan'?'Plan ':'Question ')+liveN+' (demo)',startedAt:new Date().toISOString(),past:false}};
+ traceCtl.forEach(function(c){try{c.enqueue(enc.encode(JSON.stringify(ev)+"\n"))}catch(e){}})}
 var lastBoard=null;
-function setPath(o,p,v){var k=String(p).split('.');if(k.some(function(x){return x==='__proto__'||x==='constructor'||x==='prototype'}))throw new Error('bad path');var t=o;for(var i=0;i<k.length-1;i++){if(typeof t[k[i]]!=='object'||t[k[i]]===null)t[k[i]]={};t=t[k[i]]}
+function setPath(o,p,v){var k=p.split('.');var t=o;for(var i=0;i<k.length-1;i++){if(typeof t[k[i]]!=='object'||t[k[i]]===null)t[k[i]]={};t=t[k[i]]}
  var last=k[k.length-1];if(v==='null'||v===null){delete t[last];return}if(v==='true')v=true;else if(v==='false')v=false;else if(v!==''&&!isNaN(Number(v)))v=Number(v);t[last]=v}
 window.fetch=function(input,init){
  var u=typeof input==='string'?input:(input&&input.url)||'';var m=u.replace(/^https?:\/\/[^\/]+/,'').split('?')[0];
@@ -18,9 +25,9 @@ window.fetch=function(input,init){
  if(/\/api\/ping$/.test(m))return Promise.resolve(json({ok:true,preview:true}));
  if(/\/api\/code$/.test(m))return Promise.resolve(json(D.code));
  if(/\/api\/code\/file$/.test(m)){var p=new URL(u,location.href).searchParams.get('path');var f=D.files[p];return Promise.resolve(f?json(f):json({error:p+' is not in this build'},404))}
- if(/\/api\/trace$/.test(m)){var tr=D.trace.concat([{type:'trace',run:D.live.run,traceId:D.live.traceId,dryRun:false,rows:D.live.rows}]);return Promise.resolve(stream(tr,400,true))}
- if(/\/api\/ask$/.test(m))return Promise.resolve(stream(D.ask,350));
- if(/\/api\/plan$/.test(m)){var s=JSON.stringify(D.plan.map(function(e){return e})).split(BRIEF0).join((body&&body.brief||BRIEF0).replace(/[\\"]/g,' '));var ev=JSON.parse(s);ev.forEach(function(e){if(e.type==='board')lastBoard=e.board});return Promise.resolve(stream(ev,500))}
+ if(/\/api\/trace$/.test(m)){return Promise.resolve(traceStream())}
+ if(/\/api\/ask$/.test(m)){pushLive('ask')}if(/\/api\/ask$/.test(m))return Promise.resolve(stream(D.ask,350));
+ if(/\/api\/plan$/.test(m)){pushLive('plan');var s=JSON.stringify(D.plan.map(function(e){return e})).split(BRIEF0).join((body&&body.brief||BRIEF0).replace(/[\\"]/g,' '));var ev=JSON.parse(s);ev.forEach(function(e){if(e.type==='board')lastBoard=e.board});return Promise.resolve(stream(ev,500))}
  if(/\/api\/answer$/.test(m)){var card=lastBoard&&(lastBoard.cards||[]).filter(function(c){return c.noteId===body.noteId})[0];var opt=card&&card.options?card.options[body.choice-1]:String(body.choice);return Promise.resolve(json({noteId:body.noteId,option:opt,choice:body.choice,preview:true}))}
  return realFetch(input,init)};
 document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.textContent='Preview: demo mode. Replayed sample data, no model calls, no keys.';b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;background:#1f2a24;color:#fff;font:12px system-ui;padding:6px 10px;border-radius:8px;opacity:.85;pointer-events:none';document.body.appendChild(b)});
@@ -59,6 +66,6 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/testing/model-mix-lab/_expo/static/js/web/index-17773be8675cc1d98163782b4fb15a79.js" defer></script>
+  <script src="/testing/model-mix-lab/_expo/static/js/web/index-f7f7a21425b52013c6f0439615462ca1.js" defer></script>
 </body>
 </html>
