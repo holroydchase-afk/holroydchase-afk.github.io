@@ -10,6 +10,8 @@ blockers: []
 -->
 
 
+**Model Mix Lab platform preview (Chase, Dec 15 night, unlisted):** `testing/model-mix-lab/` serves at chaseholroyd.com/testing/model-mix-lab/ once merged. It is the Expo web export of `apps/platform` from the abundance-town repo (base `claude/project-thread-3snyuc`) with a small in-page replay of the platform server's answers (recorded dry-run chat, plan and board streams, settings in memory, and the 11 real first-run receipts as the Trace). Demo mode only: no keys, no network calls, noindex, not linked. Regenerate: export there, rebuild the replay, copy here.
+
 **Unlisted testing area (Chase, Dec 12: "send it all to unlisted links ... chaseholroyd/testing/blah"):** `testing/` is now served (added to the Pages staging copy in `.github/workflows/pages.yml`), every page there carries `noindex, nofollow`, no sitemap entry, no link from the site. First page: `/testing/scoreboard/`, the Raleigh forecast scoreboard preview (generated from the Abundance Town repo's `forecasts/site/build-page.mjs`; embeds the locked ledger and verifies its hash chain in the browser; public City of Raleigh aggregates only). Regenerate it there and copy `index.html` here.
 
 **Unlisted desk chat page (Chase, Dec 12 standing go for unlisted previews):** `demo/desk/index.html` serves at chaseholroyd.com/demo/desk/ once merged. Copy of `apps/desk/index.html` from the private abundance-town repo (built by `tools/build-desk-page.mjs`) plus the `noindex,nofollow` meta line; re-add it on re-copy. Same rules: one file, no outside loads, key typed in the tab, not in the sitemap, linked from nowhere; `check_debate_unlisted` covers it. Not checked: a real phone, real model replies, the live deploy.
